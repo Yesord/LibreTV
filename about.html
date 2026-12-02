@@ -6,10 +6,11 @@
 	<title>关于我们 - LibreTV</title>
 	<script src="https://cdn.tailwindcss.com"></script>
 	<link rel="stylesheet" href="css/styles.css">
+	<link rel="stylesheet" href="css/cinema-motion.css">
 
 </head>
 <body class="page-bg text-white">
-	<div class="container mx-auto px-4 py-8">
+	<div class="container mx-auto px-4 py-12 cinema-hero-stage" style="--hero-delay: 80ms">
 		<header class="text-center mb-8">
 			<h1 class="text-5xl font-bold gradient-text">关于我们</h1>
 		</header>
@@ -40,8 +41,9 @@
 			</div>
 		</main>
 		<footer class="mt-12 text-center">
-			<a href="index.html" class="text-gray-400 hover:text-white transition-colors">回到首页</a>
+			<a href="index.html" class="cinema-player-nav-btn inline-flex items-center text-gray-200 hover:text-white transition-colors">回到首页</a>
 		</footer>
 	</div>
+	<script data-cfasync="false" src="js/cinema-motion.js"></script>
 </body>
 </html>

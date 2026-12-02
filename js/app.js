@@ -998,14 +998,13 @@ function toggleEpisodeOrder(sourceCode) {
     }
 }
 
-// app.js 或路由文件中
-const authMiddleware = require('./middleware/auth');
-const config = require('./config');
+// 仅在 Node/Express 后端环境下加载鉴权中间件，避免浏览器控制台报 ReferenceError
+if (typeof require === 'function' && typeof app !== 'undefined') {
+  const authMiddleware = require('./middleware/auth');
+  const config = require('./config');
 
-// 对所有请求启用鉴权（按需调整作用范围）
-if (config.auth.enabled) {
-  app.use(authMiddleware);
+  if (config.auth && config.auth.enabled) {
+    app.use(authMiddleware);
+  }
+  app.use('/api', authMiddleware);
 }
-
-// 或者针对特定路由
-app.use('/api', authMiddleware);

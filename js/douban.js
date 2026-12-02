@@ -309,22 +309,13 @@ function renderRecommend(tag, pageLimit, pageStart) {
     if (!container) return;
 
     const loadingOverlay = document.createElement("div");
-    loadingOverlay.classList.add(
-        "absolute",
-        "inset-0",
-        "bg-gray-100",
-        "bg-opacity-75",
-        "flex",
-        "items-center",
-        "justify-center",
-        "z-10"
-    );
+    loadingOverlay.className = "cinema-douban-loader";
 
     const loadingContent = document.createElement("div");
     loadingContent.innerHTML = `
-      <div class="flex items-center justify-center">
-          <div class="w-6 h-6 border-2 border-pink-500 border-t-transparent rounded-full animate-spin inline-block"></div>
-          <span class="text-pink-500 ml-4">加载中...</span>
+      <div class="flex flex-col items-center justify-center gap-3">
+          <div class="cinema-orb-spinner"></div>
+          <span class="text-xs tracking-widest uppercase text-slate-300/80">正在加载豆瓣片单...</span>
       </div>
     `;
     loadingOverlay.appendChild(loadingContent);
