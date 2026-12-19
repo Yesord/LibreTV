@@ -2498,61 +2498,19 @@ html:not(.dark) .admin-panel-card {
   z-index: 4;
 }
 
+.painterly-crt-top.is-centered {
+  justify-content: center;
+}
+
 .painterly-crt-eyebrow {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: clamp(7px, 0.68vw, 10.5px);
-  letter-spacing: 0.14em;
-  color: rgba(253, 230, 168, 0.92);
+  font-size: clamp(7.5px, 0.72vw, 11px);
+  letter-spacing: 0.16em;
+  color: rgba(253, 230, 168, 0.9);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.painterly-crt-zoom-btn {
-  flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(253, 230, 168, 0.34);
-  background: rgba(14, 10, 8, 0.56);
-  color: rgba(255, 244, 214, 0.9);
-  font-size: clamp(7px, 0.6vw, 9.5px);
-  letter-spacing: 0.08em;
-  backdrop-filter: blur(6px);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.painterly-crt-zoom-btn:hover {
-  border-color: rgba(253, 230, 138, 0.75);
-  background: rgba(30, 20, 12, 0.85);
-}
-
-.painterly-crt-hover-hint {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.28s ease;
-  z-index: 3;
-}
-
-.painterly-crt-hover-hint span {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(253, 230, 168, 0.58);
-  background: rgba(12, 9, 7, 0.72);
-  color: #fef3c7;
-  font-size: clamp(9px, 0.8vw, 12px);
-  letter-spacing: 0.14em;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-}
-
-.painterly-crt-screen:hover .painterly-crt-hover-hint {
-  opacity: 1;
 }
 
 .painterly-crt-bottom {
@@ -2692,175 +2650,161 @@ html:not(.dark) .admin-panel-card {
   background: #fde68a;
 }
 
-.painterly-dial-tooltip {
+/* Real Cropped Walnut Drawer Pull-Out Slice & Dark Cabinet Recess */
+.painterly-drawer-recess {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(4px);
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(253, 224, 152, 0.42);
-  background: rgba(20, 14, 10, 0.88);
-  color: #fef3c7;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #060403 0%, #0d0805 65%, #160d07 100%);
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.95);
   opacity: 0;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  backdrop-filter: blur(8px);
-}
-
-.painterly-dial-btn:hover .painterly-dial-tooltip,
-.painterly-dial-btn:focus-visible .painterly-dial-tooltip {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Right-side Antique Walnut 3-Drawer Cabinet Hotspots */
-.painterly-cabinet-beacon {
-  position: absolute;
-  left: 85.15%;
-  top: 41.2%;
-  transform: translate(-50%, -100%);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(242, 200, 122, 0.45);
-  background: rgba(22, 15, 10, 0.8);
-  color: #fde8bc;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: clamp(9px, 0.72vw, 11px);
-  letter-spacing: 0.1em;
-  white-space: nowrap;
   pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.24s ease;
+}
+
+.painterly-drawer-recess.is-visible {
+  opacity: 1;
+}
+
+.painterly-drawer-slice-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  will-change: transform, filter;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.3s ease;
+}
+
+.painterly-drawer-slice-wrap.is-hovered {
+  transform: translate3d(-0.35%, 0.45%, 0) scale(1.045);
+  filter: drop-shadow(-4px 8px 12px rgba(0, 0, 0, 0.78)) brightness(1.08);
   z-index: 8;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
-  transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.22s ease;
-  animation: painterlyBeaconPulse 3s ease-in-out infinite;
 }
 
-.painterly-cabinet-beacon.is-hovered {
-  border-color: rgba(253, 230, 138, 0.88);
-  background: rgba(48, 30, 15, 0.92);
-  transform: translate(-50%, calc(-100% - 3px));
-  animation: none;
-}
-
-.painterly-beacon-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #f5c16c;
-  box-shadow: 0 0 10px rgba(245, 193, 108, 0.95);
-}
-
-@keyframes painterlyBeaconPulse {
-  0%, 100% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 0 rgba(245, 193, 108, 0.22); }
-  50% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 18px 2px rgba(245, 193, 108, 0.36); }
+.painterly-drawer-slice-wrap.is-pulling {
+  transform: translate3d(-1.8%, 2.4%, 0) scale(1.22);
+  filter: drop-shadow(-10px 18px 22px rgba(0, 0, 0, 0.92)) brightness(1.14);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+  z-index: 9;
 }
 
 .painterly-cabinet-drawer {
   position: absolute;
   border-radius: 3px;
   border: 1px solid rgba(251, 210, 136, 0);
-  background: linear-gradient(180deg, rgba(255, 218, 148, 0) 0%, rgba(255, 200, 112, 0) 100%);
+  background: transparent;
   cursor: pointer;
-  z-index: 7;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 4px 6px;
-  transition:
-    border-color 0.25s ease,
-    background 0.25s ease,
-    box-shadow 0.25s ease;
+  z-index: 10;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .painterly-cabinet-drawer.is-hovered,
 .painterly-cabinet-drawer:focus-visible {
-  border-color: rgba(253, 224, 152, 0.62);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 222, 160, 0.16) 0%,
-    rgba(245, 180, 90, 0.08) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 186, 0.45),
-    0 0 26px -4px rgba(245, 186, 92, 0.52);
+  border-color: rgba(253, 224, 152, 0.42);
+  box-shadow: 0 0 22px -6px rgba(245, 186, 92, 0.44);
 }
 
-.painterly-cabinet-drawer-plate {
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: rgba(18, 12, 8, 0.78);
-  border: 1px solid rgba(245, 202, 124, 0.36);
-  color: #fde8bc;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: clamp(7px, 0.56vw, 9px);
-  letter-spacing: 0.1em;
-  opacity: 0;
-  transform: translateY(-2px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.painterly-cabinet-drawer.is-hovered .painterly-cabinet-drawer-plate,
-.painterly-cabinet-drawer:focus-visible .painterly-cabinet-drawer-plate {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Scene B: Pulled-Out Antique Walnut Archive Drawer */
-.painterly-drawer-scene {
-  position: absolute;
+/* Beat 2: Open Walnut Drawer Dive & Cavity Charge */
+.painterly-focus-layer {
+  position: fixed;
   inset: 0;
   overflow: hidden;
-  opacity: 0;
+  background: #000000;
+  z-index: 18;
   pointer-events: none;
-  transform: translate3d(0, -44px, 0) scale(0.95);
-  transition:
-    opacity 0.64s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 10;
+  opacity: 0;
 }
 
-.painterly-drawer-scene.is-open {
+.painterly-focus-layer.is-focusing {
   opacity: 1;
-  pointer-events: auto;
-  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.22s ease;
 }
 
-.painterly-drawer-swap {
-  animation: painterlyDrawerPull 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+.painterly-focus-layer.is-exploding {
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-@keyframes painterlyDrawerPull {
-  0% { opacity: 0.72; transform: perspective(1400px) translate3d(0, -46px, -40px) scale(0.94); }
-  100% { opacity: 1; transform: perspective(1400px) translate3d(0, 0, 0) scale(1.02); }
-}
-
-.painterly-drawer-cavity {
+.painterly-focus-camera {
   position: absolute;
-  top: 10%;
-  left: 7%;
-  right: 7%;
-  height: 55%;
-  perspective: 1650px;
-  perspective-origin: 50% 42%;
+  inset: 0;
+  transform-origin: 50% 44%;
+  transform: scale(0.95);
+  will-change: transform, opacity, filter;
+}
+
+.painterly-focus-layer.is-focusing .painterly-focus-camera {
+  animation: painterlyDrawerDive 0.5s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+
+.painterly-focus-layer.is-exploding .painterly-focus-camera {
+  animation: painterlyDrawerDisintegrate 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes painterlyDrawerDive {
+  0% { transform: scale(0.95); filter: brightness(1); }
+  75% { transform: scale(1.75); filter: brightness(1.18); }
+  100% { transform: scale(2.05); filter: brightness(1.38); }
+}
+
+@keyframes painterlyDrawerDisintegrate {
+  0% { transform: scale(2.05); opacity: 1; filter: blur(0px) brightness(1.35); }
+  100% { transform: scale(3.6); opacity: 0; filter: blur(12px) brightness(2); }
+}
+
+.painterly-focus-pack {
+  position: absolute;
+  top: 16%;
+  left: 16%;
+  right: 16%;
+  height: 48%;
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 1100px;
   z-index: 10;
-  touch-action: pan-y;
-  user-select: none;
-  cursor: grab;
 }
 
-.painterly-drawer-cavity.is-dragging {
-  cursor: grabbing;
+.painterly-cavity-charge {
+  position: absolute;
+  width: 56%;
+  height: 82%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 236, 178, 0.72) 0%,
+    rgba(245, 184, 92, 0.36) 36%,
+    rgba(103, 232, 249, 0.26) 58%,
+    transparent 76%
+  );
+  filter: blur(22px);
+  opacity: 0;
+  animation: painterlyCavityCharge 0.52s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes painterlyCavityCharge {
+  0% { opacity: 0.1; transform: scale(0.35); }
+  100% { opacity: 1; transform: scale(1.45); }
+}
+
+.painterly-focus-disc {
+  position: absolute;
+  width: clamp(110px, 13vw, 176px);
+  height: clamp(110px, 13vw, 176px);
+  transform-style: preserve-3d;
+}
+
+.painterly-focus-disc-blank {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 240, 204, 0.4);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(15, 23, 42, 0.65));
 }
 
 /* Real walnut front wall + brass cup pull occlusion layer */
@@ -2877,142 +2821,229 @@ html:not(.dark) .admin-panel-card {
   z-index: 16;
 }
 
-.painterly-drawer-topbar {
+/* Beat 3: Sudden Radial Optical Explosion */
+.painterly-explosion-layer {
   position: fixed;
-  top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 26;
+  inset: 0;
+  pointer-events: none;
+  z-index: 28;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.painterly-drawer-view-switch {
+.explosion-flash {
+  position: absolute;
+  width: 34vmax;
+  height: 34vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(253, 230, 138, 0.82) 28%,
+    rgba(103, 232, 249, 0.38) 54%,
+    transparent 76%
+  );
+  animation: explosionFlashBurst 0.42s cubic-bezier(0.12, 0.9, 0.24, 1) forwards;
+}
+
+@keyframes explosionFlashBurst {
+  0% { opacity: 0.98; transform: scale(0.15); }
+  35% { opacity: 0.9; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(2.8); }
+}
+
+.explosion-ring {
+  position: absolute;
+  width: 26vmax;
+  height: 26vmax;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 240, 200, 0.92);
+  box-shadow: 0 0 28px rgba(253, 230, 138, 0.65);
+  animation: explosionRingExpand 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.explosion-ring-2 {
+  border-width: 1.5px;
+  border-color: rgba(103, 232, 249, 0.85);
+  box-shadow: 0 0 24px rgba(103, 232, 249, 0.55);
+  animation-delay: 65ms;
+}
+
+@keyframes explosionRingExpand {
+  0% { opacity: 0.95; transform: scale(0.08); }
+  100% { opacity: 0; transform: scale(4.4); }
+}
+
+.explosion-shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--shard-len, 80px);
+  height: var(--shard-w, 2px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--shard-color, #fff) 45%, #fff 100%);
+  transform-origin: 0% 50%;
+  transform: rotate(var(--shard-angle, 0deg)) translateX(4px) scaleX(0.3);
+  opacity: 0;
+  animation: explosionShardShoot 0.48s cubic-bezier(0.1, 0.9, 0.25, 1) var(--shard-delay, 0ms) forwards;
+}
+
+@keyframes explosionShardShoot {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--shard-angle, 0deg)) translateX(0) scaleX(0.25);
+  }
+  18% {
+    opacity: 1;
+    transform: rotate(var(--shard-angle, 0deg)) translateX(8vmax) scaleX(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--shard-angle, 0deg)) translateX(55vmax) scaleX(0.45);
+  }
+}
+
+/* Beat 4: Pure Black DISC™ Obsidian Stage */
+.disc-void-stage {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+}
+
+.disc-void-stage.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.disc-void-stage.is-exploding {
+  pointer-events: none;
+}
+
+.disc-cat-btn {
+  padding: 0.34rem 0.72rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(203, 213, 225, 0.65);
+  background: transparent;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.disc-cat-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.disc-cat-btn.is-active {
+  color: #fef3c7;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(253, 230, 138, 0.42);
+}
+
+.disc-void-view-toggle {
+  position: fixed;
+  top: 16px;
+  right: 196px;
+  z-index: 32;
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid rgba(226, 189, 130, 0.28);
-  background: rgba(20, 14, 10, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 14, 16, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-.painterly-drawer-tab {
-  padding: 4px 12px;
+.disc-void-toggle-btn {
+  padding: 4px 11px;
   border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(240, 224, 198, 0.76);
-  transition: background-color 0.22s ease, color 0.22s ease;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: rgba(212, 212, 216, 0.72);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.painterly-drawer-tab:hover {
-  color: #fff7e8;
+.disc-void-toggle-btn:hover {
+  color: #ffffff;
 }
 
-.painterly-drawer-tab.is-active {
-  background: linear-gradient(120deg, #f5c16c 0%, #fde68a 100%);
-  color: #1c120b;
+.disc-void-toggle-btn.is-active {
+  background: #ffffff;
+  color: #000000;
   font-weight: 700;
 }
 
-.painterly-drawer-grid-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 22;
-  padding: 108px 20px 148px;
-  background: rgba(16, 10, 7, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  display: flex;
-  justify-content: center;
-}
-
-.painterly-drawer-grid-inner {
+.disc-void-wave-area {
+  position: relative;
+  flex: 1;
   width: 100%;
-  max-width: 1160px;
-  height: 100%;
-  overflow-y: auto;
-  padding: 8px 6px 24px;
-}
-
-.painterly-drawer-info-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 122px;
-  transform: translateX(-50%);
-  width: min(820px, calc(100vw - 28px));
-  z-index: 24;
+  perspective: 1700px;
+  perspective-origin: 50% 48%;
   display: flex;
   align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  overflow: hidden;
+  padding-top: 56px;
+}
+
+.disc-void-wave-area.is-dragging {
+  cursor: grabbing;
+}
+
+.disc-void-bottom {
+  position: relative;
+  z-index: 24;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 0 24px 26px;
+}
+
+.disc-void-footer {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.05rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(235, 196, 128, 0.34);
-  background: linear-gradient(180deg, rgba(28, 19, 13, 0.88) 0%, rgba(16, 10, 7, 0.94) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow:
-    0 24px 56px -14px rgba(0, 0, 0, 0.92),
-    inset 0 1px 0 rgba(255, 228, 174, 0.16);
 }
 
-.painterly-drawer-nav-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1px solid rgba(235, 196, 128, 0.3);
-  background: rgba(14, 9, 6, 0.6);
-  color: #fde8bc;
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+.disc-void-shelf {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  padding: 96px 24px 48px;
 }
 
-.painterly-drawer-nav-btn:hover:not(:disabled) {
-  border-color: rgba(253, 230, 138, 0.75);
-  background: rgba(245, 193, 108, 0.18);
-}
-
-.painterly-drawer-nav-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.painterly-open-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  background: linear-gradient(120deg, #f5c16c 0%, #fde68a 60%, #e7a95c 100%);
-  color: #1c120b;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 10px 26px -8px rgba(245, 193, 108, 0.65);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.painterly-open-cta:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
-}
-
-@media (max-width: 640px) {
-  .painterly-drawer-info-bar {
-    bottom: 138px;
-    padding: 0.62rem 0.78rem;
-    gap: 0.6rem;
+@media (max-width: 767px) {
+  .disc-void-view-toggle {
+    top: 98px;
+    right: 16px;
   }
 
-  .painterly-open-cta {
-    padding: 0.44rem 0.78rem;
-    font-size: 11px;
+  .disc-void-bottom {
+    padding: 0 16px 20px;
+  }
+
+  .disc-void-shelf {
+    padding: 138px 16px 36px;
   }
 }
 
@@ -3142,7 +3173,9 @@ html:not(.dark) .admin-panel-card {
   .cinema-cursor-ring,
   .cinema-click-halo,
   .projector-overlay,
-  .tv-insert-overlay {
+  .tv-insert-overlay,
+  .painterly-explosion-layer,
+  .painterly-focus-layer {
     display: none !important;
   }
 
@@ -3158,8 +3191,7 @@ html:not(.dark) .admin-panel-card {
   .projector-mini-reel,
   .painterly-crt-kenburns,
   .painterly-lamp-glow,
-  .painterly-cabinet-beacon,
-  .painterly-drawer-swap {
+  .painterly-drawer-slice-wrap {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;

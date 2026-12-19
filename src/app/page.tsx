@@ -58,7 +58,7 @@ function ProjectionRoomPage() {
   const sourceHealth = useAppStore((s) => s.sourceHealth);
   const subscriptions = useAppStore((s) => s.subscriptions);
 
-  const [station, setStation] = useState<RoomStage>(urlQuery ? 'drawer' : 'overview');
+  const [station, setStation] = useState<RoomStage>(urlQuery ? 'disc' : 'room');
   const [activeDrawer, setActiveDrawer] = useState<number>(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -69,7 +69,7 @@ function ProjectionRoomPage() {
   useEffect(() => {
     setInput(urlQuery);
     if (urlQuery) {
-      setStation('drawer');
+      setStation('disc');
       setActiveDrawer(0);
     }
   }, [urlQuery]);
@@ -247,7 +247,7 @@ function ProjectionRoomPage() {
     }
     setSearchOpen(false);
     setActiveDrawer(0);
-    setStation('drawer');
+    setStation('disc');
     router.push(`/?s=${encodeURIComponent(q)}`, { scroll: false });
   };
 
@@ -282,20 +282,49 @@ function ProjectionRoomPage() {
         isModalOpen={isModalOpen}
       />
 
-      {/* 左上角极简标识 */}
-      <div className="fixed top-4 left-4 z-20 flex items-center gap-2 pointer-events-none">
+      {/* 左上角极简标识 +（碟片舞台下的）返回按钮与精简分类条 */}
+      <div className="fixed top-4 left-4 right-48 z-30 flex flex-wrap items-center gap-1.5 pointer-events-none">
+        {station === 'disc' && (
+          <button
+            type="button"
+            onClick={() => setStation('room')}
+            className="room-hud-pill pointer-events-auto !px-2.5 text-xs"
+            aria-label="返回复古书房"
+          >
+            ←
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={() => setStation('overview')}
+          onClick={() => setStation('room')}
           className="room-hud-pill pointer-events-auto flex items-center gap-2"
-          aria-label="回到复古书房全景"
+          aria-label="返回复古书房"
         >
           <span className="cinema-screen-dot" />
           <span className="font-bold tracking-wider brand-gradient text-xs sm:text-sm">NOLENTV</span>
-          <span className="hidden sm:inline font-mono text-[9px] tracking-[0.2em] text-amber-200/70">
-            RETRO STUDY
-          </span>
         </button>
+
+        {station === 'disc' && (
+          <nav
+            className="pointer-events-auto hidden md:flex items-center gap-1 ml-1"
+            aria-label="片库分类"
+          >
+            {drawers.map((d, idx) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setActiveDrawer(idx)}
+                className={cn(
+                  'disc-cat-btn',
+                  activeDrawer === idx && 'is-active'
+                )}
+              >
+                {d.title}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {urlQuery && (
           <button
@@ -307,14 +336,33 @@ function ProjectionRoomPage() {
             className="room-hud-pill pointer-events-auto flex items-center gap-1.5 text-[11px] text-amber-200"
             title="清除检索，恢复热门电影抽屉"
           >
-            <span className="max-w-[120px] truncate">检索: {urlQuery}</span>
+            <span className="max-w-[120px] truncate">{urlQuery}</span>
             <Icon name="close" className="w-3 h-3" />
           </button>
         )}
       </div>
 
+      {/* 移动端碟片舞台精简分类条 */}
+      {station === 'disc' && (
+        <div className="fixed top-14 left-4 right-4 z-30 flex md:hidden items-center gap-1 overflow-x-auto scrollbar-none pointer-events-auto pb-1">
+          {drawers.map((d, idx) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setActiveDrawer(idx)}
+              className={cn(
+                'disc-cat-btn shrink-0',
+                activeDrawer === idx && 'is-active'
+              )}
+            >
+              {d.title}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* 右上角极简图标 */}
-      <div className="fixed top-4 right-4 z-20 flex items-center gap-1.5">
+      <div className="fixed top-4 right-4 z-30 flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => setSearchOpen((v) => !v)}
@@ -371,61 +419,6 @@ function ProjectionRoomPage() {
           </form>
         </div>
       )}
-
-      {/* 底部极简镜头操控舱 */}
-      <div className="fixed inset-x-0 bottom-5 z-20 flex flex-col items-center gap-2 pointer-events-none px-4">
-        {station === 'drawer' && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-xl">
-            {drawers.map((d, idx) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => setActiveDrawer(idx)}
-                className={cn(
-                  'room-hud-pill text-[11px] font-mono transition-all !py-1 !px-2.5',
-                  activeDrawer === idx
-                    ? '!border-amber-300/70 !text-amber-200 !bg-amber-400/15'
-                    : 'text-zinc-400 hover:text-white'
-                )}
-              >
-                {d.code} {d.title}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="room-dock pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setStation('overview')}
-            className={cn('room-dock-btn', station === 'overview' && 'is-active')}
-          >
-            全景观影台
-          </button>
-          <button
-            type="button"
-            onClick={() => setStation('drawer')}
-            className={cn('room-dock-btn', station === 'drawer' && 'is-active')}
-          >
-            拉开木质抽屉
-          </button>
-          <button
-            type="button"
-            onClick={() => setStation('tv')}
-            className={cn('room-dock-btn', station === 'tv' && 'is-active')}
-          >
-            复古电视特写
-          </button>
-        </div>
-
-        <p className="text-[10px] font-mono tracking-[0.16em] text-amber-100/75 text-center drop-shadow">
-          {station === 'overview'
-            ? '点击电视屏幕或右侧旋钮换台 · 点击桌上任意胡桃木抽屉拉开片库'
-            : station === 'drawer'
-              ? '左右拖拽 / 滚轮 / ←→ 翻阅实木抽屉碟片盒 · 点击中央碟片打开胶卷盒'
-              : '点击电视屏幕开盒放映 · 点击右侧旋钮换片或切换片单频道'}
-        </p>
-      </div>
 
       <DiscUnboxModal
         target={unboxTarget}

@@ -14,7 +14,7 @@ import { SmartImage } from '@/components/smart-image';
 import { useAppStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
-export type RoomStage = 'overview' | 'tv' | 'drawer';
+export type RoomStage = 'room' | 'disc';
 
 export interface RoomDrawerData {
   id: string;
@@ -33,11 +33,55 @@ interface PainterlyCinemaRoomProps {
   isModalOpen?: boolean;
 }
 
-const CABINET_DRAWER_SLOTS: Array<{ top: string; height: string }> = [
-  { top: '46.1%', height: '10.9%' },
-  { top: '57.2%', height: '10.9%' },
-  { top: '68.4%', height: '11.0%' },
+type SequencePhase = 'idle' | 'pull' | 'focus' | 'explode' | 'disc';
+
+const CABINET_DRAWER_SLOTS: Array<{
+  top: string;
+  height: string;
+  clipPath: string;
+  origin: string;
+  centerY: string;
+}> = [
+  {
+    top: '46.1%',
+    height: '10.9%',
+    clipPath: 'inset(46.1% 6.2% 43.0% 76.5%)',
+    origin: '85.15% 51.55%',
+    centerY: '51.55%',
+  },
+  {
+    top: '57.2%',
+    height: '10.9%',
+    clipPath: 'inset(57.2% 6.2% 31.9% 76.5%)',
+    origin: '85.15% 62.65%',
+    centerY: '62.65%',
+  },
+  {
+    top: '68.4%',
+    height: '11.0%',
+    clipPath: 'inset(68.4% 6.2% 20.6% 76.5%)',
+    origin: '85.15% 73.9%',
+    centerY: '73.9%',
+  },
 ];
+
+// 28 条确定性放射光学碎片（避免随机数导致 hydration 不一致）
+const EXPLOSION_SHARDS = Array.from({ length: 28 }, (_, i) => {
+  const angle = i * (360 / 28) + ((i % 3) - 1) * 3.8;
+  const len = 46 + ((i * 29) % 74);
+  const thickness = i % 4 === 0 ? 3 : i % 2 === 0 ? 2 : 1.5;
+  const tone =
+    i % 3 === 0
+      ? 'rgba(253, 230, 138, 0.96)'
+      : i % 3 === 1
+        ? 'rgba(255, 255, 255, 0.95)'
+        : 'rgba(103, 232, 249, 0.9)';
+  const delay = (i % 5) * 14;
+  return { id: i, angle, len, thickness, tone, delay };
+});
+
+// 焦点特写阶段抽屉内紧压排列的 7 张碟片剪影
+const FOCUS_PACK_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
 
 const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
 
@@ -53,10 +97,25 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+/** 确定性 3D 爆炸散射向量：让所有透明碟片盒从中心向四周炸开，再磁吸落位 Wave 列队 */
+function getScatterVector(offset: number, seed: number) {
+  const goldenAngle = 2.399963229728653;
+  const a = (offset + 0.5) * goldenAngle + seed * 0.42;
+  const dist = 290 + (Math.abs(offset) % 4) * 120 + (seed % 3) * 38;
+  const sx = Math.cos(a) * dist * 1.38;
+  const sy = Math.sin(a) * dist * 0.88;
+  const sz = 220 + ((Math.abs(offset) * 90 + seed * 40) % 280);
+  const rx = ((offset * 37 + seed * 19) % 56) - 28;
+  const ry = ((offset * 53 - seed * 23) % 72) - 36;
+  const rz = ((offset * 29 + seed * 13) % 64) - 32;
+  return { sx, sy, sz, rx, ry, rz };
+}
+
 /**
- * 2.5D 油画写实复古书房观影台：
- * - Scene A：16:9 像素锁定坐标舞台，实木桌 + 复古 CRT 电视（内嵌真实可交互影片界面）+ 两个可点击旋钮 + 三格实木抽屉柜；
- * - Scene B：拉开后的实木胡桃木抽屉特写，利用前唇遮挡图层还原透明碟片盒插在木抽屉里的纵深感，支持拖拽/滚轮/键盘与片架总览切换。
+ * 油画写实复古书房 + 4 拍连续过场（拉抽屉 → 推进抽屉 → 光学爆炸 → 纯黑 DISC™ 碟片舞台）：
+ * - Scene A (`room`)：极简无冗余文字的油画书房、CRT 电视内嵌真实交互 UI 与可点击旋钮、三格物理可拉出实木抽屉；
+ * - Pull / Focus / Explode：实木抽屉物理滑出 → 急速冲入木抽屉内腔 → 光环与 28 道光束爆发，木抽屉炸裂消散；
+ * - Scene B (`disc`)：纯黑 `#000` 空间内所有 3D 透明碟片盒磁吸归位为倾斜 Wave 列队，附带建筑标注线、机械刻度标尺与 Wave/Shelf 切换。
  */
 export function PainterlyCinemaRoom({
   station,
@@ -76,13 +135,19 @@ export function PainterlyCinemaRoom({
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
   const tuningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const overviewWheelLockRef = useRef(0);
-  const drawerWheelLockRef = useRef(0);
+  const seqTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const microBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const roomWheelLockRef = useRef(0);
+  const discWheelLockRef = useRef(0);
   const dragRef = useRef<{ active: boolean; startX: number; moved: boolean }>({
     active: false,
     startX: 0,
     moved: false,
   });
+
+  const [seqPhase, setSeqPhase] = useState<SequencePhase>(station === 'disc' ? 'disc' : 'idle');
+  const [pullingDrawerIdx, setPullingDrawerIdx] = useState<number | null>(null);
+  const [microBurst, setMicroBurst] = useState(false);
 
   const [isPortrait, setIsPortrait] = useState(false);
   const [hoveredDrawer, setHoveredDrawer] = useState<number | null>(null);
@@ -92,26 +157,61 @@ export function PainterlyCinemaRoom({
   const [upperDialAngle, setUpperDialAngle] = useState(0);
   const [lowerDialAngle, setLowerDialAngle] = useState(0);
 
-  // Scene B 抽屉内部交互状态
-  const [drawerView, setDrawerView] = useState<'wave' | 'grid'>('wave');
+  // Scene B（纯黑 DISC™ 舞台）状态
+  const [discView, setDiscView] = useState<'wave' | 'shelf'>('wave');
   const [caseIndex, setCaseIndex] = useState(0);
   const [dragDelta, setDragDelta] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [drawerSwapNonce, setDrawerSwapNonce] = useState(0);
   const prevDrawerRef = useRef(activeDrawer);
+
+  const clearSequenceTimers = useCallback(() => {
+    seqTimersRef.current.forEach((id) => clearTimeout(id));
+    seqTimersRef.current = [];
+  }, []);
+
+  const triggerTuneFlash = useCallback(() => {
+    setIsTuning(true);
+    if (tuningTimerRef.current) clearTimeout(tuningTimerRef.current);
+    tuningTimerRef.current = setTimeout(() => setIsTuning(false), 185);
+  }, []);
+
+  // 清理全部定时器
+  useEffect(() => {
+    return () => {
+      clearSequenceTimers();
+      if (tuningTimerRef.current) clearTimeout(tuningTimerRef.current);
+      if (microBurstTimerRef.current) clearTimeout(microBurstTimerRef.current);
+    };
+  }, [clearSequenceTimers]);
+
+  // 响应外部 station 变更（如 ?s= 检索直达 disc、或点击左上角返回 room）
+  useEffect(() => {
+    if (station === 'room') {
+      clearSequenceTimers();
+      setSeqPhase('idle');
+      setPullingDrawerIdx(null);
+      setHoveredDrawer(null);
+      setMicroBurst(false);
+    } else if (station === 'disc' && seqPhase === 'idle') {
+      setSeqPhase('disc');
+      setMicroBurst(true);
+      if (microBurstTimerRef.current) clearTimeout(microBurstTimerRef.current);
+      microBurstTimerRef.current = setTimeout(() => setMicroBurst(false), 240);
+    }
+  }, [station, seqPhase, clearSequenceTimers]);
 
   // 安全索引
   const safeDrawerIdx = drawers.length > 0 ? clamp(activeDrawer, 0, drawers.length - 1) : 0;
   const activeDrawerObj = drawers[safeDrawerIdx] ?? { id: 'empty', code: '01', title: '片库', items: [] };
   const previewDrawerIdx =
-    station === 'overview' && hoveredDrawer !== null && hoveredDrawer < drawers.length
+    station === 'room' && hoveredDrawer !== null && hoveredDrawer < drawers.length
       ? hoveredDrawer
       : safeDrawerIdx;
   const previewDrawerObj = drawers[previewDrawerIdx] ?? activeDrawerObj;
   const previewItems = previewDrawerObj.items;
   const safeCrtIdx =
     previewItems.length > 0
-      ? hoveredDrawer !== null && station === 'overview'
+      ? hoveredDrawer !== null && station === 'room'
         ? 0
         : clamp(crtIndex, 0, previewItems.length - 1)
       : 0;
@@ -121,19 +221,60 @@ export function PainterlyCinemaRoom({
   const safeCaseIdx = drawerItems.length > 0 ? clamp(caseIndex, 0, drawerItems.length - 1) : 0;
   const activeCaseItem = drawerItems[safeCaseIdx];
 
-  const triggerTuneFlash = useCallback(() => {
-    setIsTuning(true);
-    if (tuningTimerRef.current) clearTimeout(tuningTimerRef.current);
-    tuningTimerRef.current = setTimeout(() => setIsTuning(false), 185);
-  }, []);
+  // 启动 4 拍连续过场：拉抽屉 (0–400ms) → 推进抽屉 (400–900ms) → 光学爆炸 (900–1200ms) → 纯黑 DISC™ (1200ms+)
+  const launchDrawerSequence = useCallback(
+    (drawerIdx: number) => {
+      if (seqPhase !== 'idle' || drawers.length === 0) return;
+      const targetIdx = clamp(drawerIdx, 0, drawers.length - 1);
+      onDrawerChange(targetIdx);
+      setCaseIndex(0);
+      setHoveredDrawer(null);
 
+      if (reducedMotion) {
+        setPullingDrawerIdx(null);
+        setSeqPhase('disc');
+        onStationChange('disc');
+        return;
+      }
+
+      clearSequenceTimers();
+      setPullingDrawerIdx(clamp(targetIdx, 0, 2));
+      setSeqPhase('pull');
+
+      const tFocus = setTimeout(() => {
+        setSeqPhase('focus');
+      }, 400);
+
+      const tExplode = setTimeout(() => {
+        setSeqPhase('explode');
+      }, 900);
+
+      const tDisc = setTimeout(() => {
+        setSeqPhase('disc');
+        onStationChange('disc');
+      }, 1200);
+
+      seqTimersRef.current = [tFocus, tExplode, tDisc];
+    },
+    [seqPhase, drawers.length, onDrawerChange, reducedMotion, clearSequenceTimers, onStationChange]
+  );
+
+  // 切换抽屉分类时，若已在纯黑 DISC™ 舞台则触发轻快 220ms 爆散归位
   useEffect(() => {
-    return () => {
-      if (tuningTimerRef.current) clearTimeout(tuningTimerRef.current);
-    };
-  }, []);
+    if (prevDrawerRef.current !== activeDrawer) {
+      prevDrawerRef.current = activeDrawer;
+      setCrtIndex(0);
+      setCaseIndex(0);
+      triggerTuneFlash();
 
-  // 监测横竖屏比例，竖屏时轻微横移使电视居中
+      if (seqPhase === 'disc' && !reducedMotion) {
+        setMicroBurst(true);
+        if (microBurstTimerRef.current) clearTimeout(microBurstTimerRef.current);
+        microBurstTimerRef.current = setTimeout(() => setMicroBurst(false), 220);
+      }
+    }
+  }, [activeDrawer, seqPhase, reducedMotion, triggerTuneFlash]);
+
   useEffect(() => {
     const syncOrientation = () => {
       setIsPortrait(window.innerWidth < window.innerHeight);
@@ -142,17 +283,6 @@ export function PainterlyCinemaRoom({
     window.addEventListener('resize', syncOrientation);
     return () => window.removeEventListener('resize', syncOrientation);
   }, []);
-
-  // 切换抽屉时重播物理拉抽屉过渡并重置当前焦点
-  useEffect(() => {
-    if (prevDrawerRef.current !== activeDrawer) {
-      prevDrawerRef.current = activeDrawer;
-      setCrtIndex(0);
-      setCaseIndex(0);
-      setDrawerSwapNonce((n) => n + 1);
-      triggerTuneFlash();
-    }
-  }, [activeDrawer, triggerTuneFlash]);
 
   useEffect(() => {
     setCrtImgFailed(false);
@@ -166,12 +296,12 @@ export function PainterlyCinemaRoom({
     if (caseIndex >= drawerItems.length && drawerItems.length > 0) setCaseIndex(0);
   }, [drawerItems.length, caseIndex]);
 
-  // 2.5D 阻尼视差（直接写 CSS 变量避免 React 高频重渲染）
+  // 2.5D 阻尼视差（仅在书房静置态启用，直接写 CSS 变量保证 60 FPS）
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
-    if (reducedMotion || isModalOpen) {
+    if (reducedMotion || isModalOpen || seqPhase !== 'idle') {
       root.style.setProperty('--px', '0px');
       root.style.setProperty('--py', '0px');
       root.style.setProperty('--rx', '0deg');
@@ -193,9 +323,6 @@ export function PainterlyCinemaRoom({
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
 
-    const ampPx = station === 'overview' ? 12 : station === 'tv' ? 6 : 7;
-    const ampDeg = station === 'overview' ? 1.2 : station === 'tv' ? 0.55 : 0.7;
-
     let rafId = 0;
     const tick = () => {
       const cur = pointerCurrentRef.current;
@@ -203,10 +330,10 @@ export function PainterlyCinemaRoom({
       cur.x += (tgt.x - cur.x) * 0.08;
       cur.y += (tgt.y - cur.y) * 0.08;
 
-      root.style.setProperty('--px', `${(-cur.x * ampPx).toFixed(2)}px`);
-      root.style.setProperty('--py', `${(-cur.y * ampPx * 0.75).toFixed(2)}px`);
-      root.style.setProperty('--rx', `${(-cur.y * ampDeg).toFixed(3)}deg`);
-      root.style.setProperty('--ry', `${(cur.x * ampDeg).toFixed(3)}deg`);
+      root.style.setProperty('--px', `${(-cur.x * 11).toFixed(2)}px`);
+      root.style.setProperty('--py', `${(-cur.y * 8.5).toFixed(2)}px`);
+      root.style.setProperty('--rx', `${(-cur.y * 1.15).toFixed(3)}deg`);
+      root.style.setProperty('--ry', `${(cur.x * 1.15).toFixed(3)}deg`);
 
       rafId = window.requestAnimationFrame(tick);
     };
@@ -217,25 +344,16 @@ export function PainterlyCinemaRoom({
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
-  }, [station, isModalOpen, reducedMotion]);
+  }, [seqPhase, isModalOpen, reducedMotion]);
 
-  // 轻量 2D Canvas 金色浮尘微粒（页面不可见或减弱动态时自动暂停）
+  // 轻量金色浮尘（仅书房阶段可见）
   useEffect(() => {
     const canvas = dustCanvasRef.current;
-    if (!canvas || reducedMotion) return;
+    if (!canvas || reducedMotion || seqPhase === 'disc') return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    type Mote = {
-      x: number;
-      y: number;
-      r: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      phase: number;
-    };
-
+    type Mote = { x: number; y: number; r: number; vx: number; vy: number; alpha: number; phase: number };
     let width = window.innerWidth;
     let height = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -251,13 +369,13 @@ export function PainterlyCinemaRoom({
     };
     resize();
 
-    const motes: Mote[] = Array.from({ length: 26 }, () => ({
+    const motes: Mote[] = Array.from({ length: 24 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.9,
+      r: 0.7 + Math.random() * 1.8,
       vx: 0.06 + Math.random() * 0.14,
       vy: -0.05 - Math.random() * 0.11,
-      alpha: 0.18 + Math.random() * 0.36,
+      alpha: 0.18 + Math.random() * 0.34,
       phase: Math.random() * Math.PI * 2,
     }));
 
@@ -281,7 +399,7 @@ export function PainterlyCinemaRoom({
         const a = m.alpha * twinkle;
         const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.2);
         grad.addColorStop(0, `rgba(255, 224, 152, ${a.toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(245, 190, 102, ${(a * 0.42).toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(245, 190, 102, ${(a * 0.4).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(245, 190, 102, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -311,9 +429,9 @@ export function PainterlyCinemaRoom({
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, seqPhase]);
 
-  // 键盘快捷键：Escape 返回全景；drawer Wave 模式支持 ←/→
+  // 键盘导航：Escape 从 disc 返回 room；Wave 模式 ←/→ 巡航
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isModalOpen) return;
@@ -321,12 +439,12 @@ export function PainterlyCinemaRoom({
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
-      if (e.key === 'Escape' && station !== 'overview') {
+      if (e.key === 'Escape' && station === 'disc') {
         e.preventDefault();
-        onStationChange('overview');
+        onStationChange('room');
         return;
       }
-      if (station === 'drawer' && drawerView === 'wave' && drawerItems.length > 0) {
+      if (seqPhase === 'disc' && discView === 'wave' && drawerItems.length > 0) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
           setCaseIndex((i) => Math.min(drawerItems.length - 1, i + 1));
@@ -334,21 +452,11 @@ export function PainterlyCinemaRoom({
           e.preventDefault();
           setCaseIndex((i) => Math.max(0, i - 1));
         }
-      } else if (station === 'tv' && previewItems.length > 1) {
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          triggerTuneFlash();
-          setCrtIndex((i) => (i + 1) % previewItems.length);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          triggerTuneFlash();
-          setCrtIndex((i) => (i - 1 + previewItems.length) % previewItems.length);
-        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isModalOpen, station, onStationChange, drawerView, drawerItems.length, previewItems.length, triggerTuneFlash]);
+  }, [isModalOpen, station, onStationChange, seqPhase, discView, drawerItems.length]);
 
   const stepCrt = useCallback(
     (delta: number) => {
@@ -371,20 +479,17 @@ export function PainterlyCinemaRoom({
     onDrawerChange((safeDrawerIdx + 1) % drawers.length);
   };
 
-  const handleSceneAWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (isModalOpen) return;
+  const handleRoomWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (isModalOpen || seqPhase !== 'idle') return;
     const now = performance.now();
-    if (now - overviewWheelLockRef.current < 420) return;
-    if (station === 'overview' && e.deltaY > 24) {
-      overviewWheelLockRef.current = now;
-      onStationChange('drawer');
-    } else if (station === 'tv' && e.deltaY < -24) {
-      overviewWheelLockRef.current = now;
-      onStationChange('overview');
+    if (now - roomWheelLockRef.current < 480) return;
+    if (e.deltaY > 28) {
+      roomWheelLockRef.current = now;
+      launchDrawerSequence(clamp(safeDrawerIdx, 0, 2));
     }
   };
 
-  // Scene B 抽屉内碟片盒拖拽与滚轮
+  // 纯黑 DISC™ 舞台拖拽与滚轮
   const stepCase = useCallback(
     (next: number) => {
       if (drawerItems.length === 0) return;
@@ -393,21 +498,21 @@ export function PainterlyCinemaRoom({
     [drawerItems.length]
   );
 
-  const handleDrawerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (drawerView !== 'wave' || e.button !== 0) return;
+  const handleDiscPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (discView !== 'wave' || e.button !== 0 || seqPhase !== 'disc') return;
     dragRef.current = { active: true, startX: e.clientX, moved: false };
     setIsDragging(true);
     setDragDelta(0);
   };
 
-  const handleDrawerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleDiscPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active) return;
     const dx = e.clientX - dragRef.current.startX;
     if (Math.abs(dx) > 6) dragRef.current.moved = true;
     setDragDelta(dx);
   };
 
-  const handleDrawerPointerUp = () => {
+  const handleDiscPointerUp = () => {
     if (!dragRef.current.active) return;
     dragRef.current.active = false;
     setIsDragging(false);
@@ -418,28 +523,37 @@ export function PainterlyCinemaRoom({
     setDragDelta(0);
   };
 
-  const handleDrawerWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (drawerView !== 'wave' || drawerItems.length <= 1 || isModalOpen) return;
+  const handleDiscWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (discView !== 'wave' || drawerItems.length <= 1 || isModalOpen || seqPhase !== 'disc') return;
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (Math.abs(delta) < 10) return;
     const now = performance.now();
-    if (now - drawerWheelLockRef.current < 130) return;
-    drawerWheelLockRef.current = now;
+    if (now - discWheelLockRef.current < 130) return;
+    discWheelLockRef.current = now;
     stepCase(safeCaseIdx + (delta > 0 ? 1 : -1));
   };
 
   const virtualCaseIndex = safeCaseIdx - dragDelta / 150;
   const visibleCases = useMemo(() => {
     const out: { item: ArchiveCaseItem; index: number }[] = [];
-    const start = Math.max(0, safeCaseIdx - 5);
-    const end = Math.min(drawerItems.length - 1, safeCaseIdx + 5);
+    const start = Math.max(0, safeCaseIdx - 6);
+    const end = Math.min(drawerItems.length - 1, safeCaseIdx + 6);
     for (let i = start; i <= end; i++) {
       out.push({ item: drawerItems[i], index: i });
     }
     return out;
   }, [drawerItems, safeCaseIdx]);
 
-  // 分页圆点最多显示 8 个，以当前选中为中心滑动窗口
+  const rulerTicks = useMemo(() => {
+    const total = drawerItems.length;
+    if (total === 0) return [];
+    const count = Math.min(total, 24);
+    return Array.from({ length: count }, (_, i) => {
+      const idx = count === 1 ? 0 : Math.round((i * (total - 1)) / (count - 1));
+      return { tickIdx: i, itemIdx: idx, label: String(idx + 1).padStart(2, '0') };
+    });
+  }, [drawerItems.length]);
+
   const paginationDots = useMemo(() => {
     const total = previewItems.length;
     if (total <= 1) return [];
@@ -452,22 +566,25 @@ export function PainterlyCinemaRoom({
     return Array.from({ length: end - start }, (_, i) => start + i);
   }, [previewItems.length, safeCrtIdx]);
 
-  // 相机变换
+  // Scene A 相机：静置全景 vs 拉抽屉推进至对应木抽屉
   const overviewShiftX = isPortrait ? 3.8 : 0;
+  const pullingSlot =
+    pullingDrawerIdx !== null ? CABINET_DRAWER_SLOTS[pullingDrawerIdx] : CABINET_DRAWER_SLOTS[0];
   const sceneACameraStyle: CSSProperties =
-    station === 'tv'
+    seqPhase === 'pull'
       ? {
-          transformOrigin: '46.15% 50.35%',
-          transform:
-            'perspective(1400px) translate3d(var(--px, 0px), var(--py, 0px), 0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.62)',
+          transformOrigin: `85.15% ${pullingSlot.centerY}`,
+          transform: 'perspective(1400px) translate3d(0, 0, 0) scale(1.62)',
           opacity: 1,
+          transition: 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease',
         }
-      : station === 'drawer'
+      : seqPhase === 'focus' || seqPhase === 'explode' || seqPhase === 'disc'
         ? {
-            transformOrigin: '84.8% 62%',
-            transform: 'perspective(1400px) translate3d(0, 0, 0) scale(2.1)',
+            transformOrigin: `85.15% ${pullingSlot.centerY}`,
+            transform: 'perspective(1400px) translate3d(0, 0, 0) scale(2.05)',
             opacity: 0,
             pointerEvents: 'none',
+            transition: 'transform 0.36s ease, opacity 0.24s ease',
           }
         : {
             transformOrigin: '50% 50%',
@@ -475,16 +592,26 @@ export function PainterlyCinemaRoom({
             opacity: 1,
           };
 
+  const isExploding = seqPhase === 'explode' || microBurst;
+  const showRoom = seqPhase === 'idle' || seqPhase === 'pull';
+  const showFocusDrawer = seqPhase === 'focus' || seqPhase === 'explode';
+  const showDiscStage = seqPhase === 'explode' || seqPhase === 'disc';
+
+  // 只在 rating 存在时显示极简星级副标题
+  const crtRatingText =
+    featuredItem?.badge && featuredItem.badge.includes('★') ? featuredItem.badge : '';
+
   return (
     <div
       ref={rootRef}
-      className={cn('painterly-room-root', `is-station-${station}`)}
+      className={cn('painterly-room-root', `phase-${seqPhase}`)}
       data-station={station}
+      data-phase={seqPhase}
     >
-      {/* Scene A：油画写实复古书房 + CRT 电视 + 三格实木抽屉柜 */}
+      {/* Beat 1: Scene A — 极简油画书房 + CRT 电视 + 可物理滑出的胡桃木抽屉 */}
       <div
-        className={cn('painterly-scene-layer', station === 'drawer' && 'is-hidden')}
-        onWheel={handleSceneAWheel}
+        className={cn('painterly-scene-layer', !showRoom && 'is-hidden')}
+        onWheel={handleRoomWheel}
       >
         <div className="painterly-camera" style={sceneACameraStyle}>
           <div className="painterly-stage">
@@ -498,25 +625,24 @@ export function PainterlyCinemaRoom({
             {/* 左侧复古黄铜台灯呼吸暖光 */}
             <div className="painterly-lamp-glow" aria-hidden="true" />
 
-            {/* 实时嵌入 CRT 电视弧面玻璃内的交互影片屏 */}
+            {/* 实时嵌入 CRT 电视弧面玻璃内的极简交互影片屏 */}
             <div
               className={cn('painterly-crt-screen', isTuning && 'is-tuning')}
               onClick={() => {
-                if (featuredItem) {
+                if (featuredItem && seqPhase === 'idle') {
                   onSelectCase(previewDrawerIdx, featuredItem);
                 }
               }}
               role="button"
-              tabIndex={station === 'drawer' ? -1 : 0}
-              aria-label={featuredItem ? `在电视播放 ${featuredItem.title}` : '复古电视屏幕'}
+              tabIndex={showRoom ? 0 : -1}
+              aria-label={featuredItem ? `播放 ${featuredItem.title}` : '复古电视屏幕'}
               onKeyDown={(e) => {
-                if ((e.key === 'Enter' || e.key === ' ') && featuredItem) {
+                if ((e.key === 'Enter' || e.key === ' ') && featuredItem && seqPhase === 'idle') {
                   e.preventDefault();
                   onSelectCase(previewDrawerIdx, featuredItem);
                 }
               }}
             >
-              {/* 背景海报图 + 胶片暖调 */}
               {featuredItem?.cover && !crtImgFailed ? (
                 <SmartImage
                   key={featuredItem.id}
@@ -530,46 +656,23 @@ export function PainterlyCinemaRoom({
                 />
               ) : (
                 <div className="painterly-crt-fallback">
-                  <span className="font-mono text-[10px] tracking-[0.26em] text-amber-200/70">
-                    NOLENTV · CRT
-                  </span>
-                  <span className="text-lg font-semibold text-amber-50/90 mt-1">
-                    {featuredItem?.title ?? '正在调频片库...'}
+                  <span className="text-lg font-semibold text-amber-50/90">
+                    {featuredItem?.title ?? ''}
                   </span>
                 </div>
               )}
 
-              {/* 暗角压边、扫线、玻璃反光与换台雪花 */}
               <div className="painterly-crt-vignette" aria-hidden="true" />
               <div className="painterly-crt-scanlines" aria-hidden="true" />
               <div className="painterly-crt-glass" aria-hidden="true" />
               <div className="painterly-crt-static" aria-hidden="true" />
 
-              {/* 屏幕内顶部频道眉标 + 放大/全景切换 */}
-              <div className="painterly-crt-top">
-                <span className="painterly-crt-eyebrow">
-                  CH {previewDrawerObj.code} · {previewDrawerObj.title}
-                </span>
-                <button
-                  type="button"
-                  className="painterly-crt-zoom-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStationChange(station === 'tv' ? 'overview' : 'tv');
-                  }}
-                >
-                  {station === 'tv' ? '返回全景' : '放大电视'}
-                </button>
+              {/* 屏幕内顶部居中极简频道名 */}
+              <div className="painterly-crt-top is-centered">
+                <span className="painterly-crt-eyebrow">{previewDrawerObj.title}</span>
               </div>
 
-              {/* 居中悬停开盒提示 */}
-              {featuredItem && (
-                <div className="painterly-crt-hover-hint" aria-hidden="true">
-                  <span>点击开盒放映</span>
-                </div>
-              )}
-
-              {/* 屏幕内底部切台箭头 + 影片标题 + 分页圆点（呼应参考图构图） */}
+              {/* 屏幕内底部切台箭头 + 标题 + 圆点（零冗余说明文字） */}
               <div className="painterly-crt-bottom">
                 <div className="painterly-crt-controls-row">
                   <button
@@ -586,14 +689,8 @@ export function PainterlyCinemaRoom({
                   </button>
 
                   <div className="min-w-0 flex-1 text-center px-1">
-                    <div className="painterly-crt-title">
-                      {featuredItem?.title ?? '等待信号接入'}
-                    </div>
-                    <div className="painterly-crt-sub">
-                      {featuredItem
-                        ? [featuredItem.badge, featuredItem.code].filter(Boolean).join(' · ')
-                        : 'CH STANDBY'}
-                    </div>
+                    <div className="painterly-crt-title">{featuredItem?.title ?? ''}</div>
+                    {crtRatingText && <div className="painterly-crt-sub">{crtRatingText}</div>}
                   </div>
 
                   <button
@@ -632,12 +729,12 @@ export function PainterlyCinemaRoom({
               </div>
             </div>
 
-            {/* 复古电视右侧上旋钮：换台（下一部影片） */}
+            {/* 复古电视右侧上旋钮：换台（纯触感反馈，无浮层文字） */}
             <button
               type="button"
               className="painterly-dial-btn"
               style={{ left: '64.1%', top: '29.3%', width: '5.2%', height: '9.2%' }}
-              aria-label="旋钮换台：下一部影片"
+              aria-label="换台：下一部影片"
               onClick={handleUpperDialClick}
             >
               <span
@@ -645,15 +742,14 @@ export function PainterlyCinemaRoom({
                 style={{ transform: `rotate(${upperDialAngle}deg)` }}
                 aria-hidden="true"
               />
-              <span className="painterly-dial-tooltip">旋钮换台 · 下一部影片</span>
             </button>
 
-            {/* 复古电视右侧下旋钮：切换片单频道 */}
+            {/* 复古电视右侧下旋钮：切换频道 */}
             <button
               type="button"
               className="painterly-dial-btn"
               style={{ left: '64.1%', top: '40.2%', width: '5.2%', height: '9.2%' }}
-              aria-label="旋钮切换片单频道"
+              aria-label="切换片单频道"
               onClick={handleLowerDialClick}
             >
               <span
@@ -661,218 +757,400 @@ export function PainterlyCinemaRoom({
                 style={{ transform: `rotate(${lowerDialAngle}deg)` }}
                 aria-hidden="true"
               />
-              <span className="painterly-dial-tooltip">旋钮切换片单频道</span>
             </button>
 
-            {/* 实木三层抽屉柜顶部提示标签 */}
-            {station === 'overview' && (
-              <div
-                className={cn(
-                  'painterly-cabinet-beacon',
-                  hoveredDrawer !== null && 'is-hovered'
-                )}
-                aria-hidden="true"
-              >
-                <span className="painterly-beacon-dot" />
-                <span>
-                  {hoveredDrawer !== null && drawers[hoveredDrawer]
-                    ? `拉开 ${drawers[hoveredDrawer].code} ${drawers[hoveredDrawer].title} 抽屉 →`
-                    : '实木片库抽屉 · 点击拉开'}
-                </span>
-              </div>
-            )}
-
-            {/* 右侧三格古董胡桃木抽屉热区 */}
+            {/* 三格古董胡桃木抽屉：深色内腔阴影 + 裁剪实木滑出层 + 透明热区（零悬浮标签文字） */}
             {CABINET_DRAWER_SLOTS.map((slot, idx) => {
               const drawer = drawers[idx];
               if (!drawer) return null;
-              const isHovered = hoveredDrawer === idx;
+              const isHovered = hoveredDrawer === idx && seqPhase === 'idle';
+              const isPulling = seqPhase === 'pull' && pullingDrawerIdx === idx;
               return (
-                <button
-                  key={drawer.id}
-                  type="button"
-                  className={cn('painterly-cabinet-drawer', isHovered && 'is-hovered')}
-                  style={{
-                    left: '76.5%',
-                    top: slot.top,
-                    width: '17.3%',
-                    height: slot.height,
-                  }}
-                  aria-label={`拉开 ${drawer.code} ${drawer.title} 抽屉`}
-                  onMouseEnter={() => setHoveredDrawer(idx)}
-                  onMouseLeave={() => setHoveredDrawer((cur) => (cur === idx ? null : cur))}
-                  onFocus={() => setHoveredDrawer(idx)}
-                  onBlur={() => setHoveredDrawer((cur) => (cur === idx ? null : cur))}
-                  onClick={() => {
-                    onDrawerChange(idx);
-                    onStationChange('drawer');
-                  }}
-                >
-                  <span className="painterly-cabinet-drawer-plate">
-                    {drawer.code} · {drawer.title}
-                  </span>
-                </button>
+                <div key={drawer.id} className="contents">
+                  {/* 抽屉拉出后暴露出的深邃暗腔 */}
+                  <div
+                    className={cn(
+                      'painterly-drawer-recess',
+                      (isHovered || isPulling) && 'is-visible'
+                    )}
+                    style={{
+                      left: '76.5%',
+                      top: slot.top,
+                      width: '17.3%',
+                      height: slot.height,
+                    }}
+                    aria-hidden="true"
+                  />
+
+                  {/* 裁剪自原图的真实胡桃木抽屉面板，悬停微推、点击大幅滑出 */}
+                  <div
+                    className={cn(
+                      'painterly-drawer-slice-wrap',
+                      isHovered && 'is-hovered',
+                      isPulling && 'is-pulling'
+                    )}
+                    style={{
+                      clipPath: slot.clipPath,
+                      transformOrigin: slot.origin,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <img
+                      src="/scenes/cinema-room-hero.jpg"
+                      alt=""
+                      className="w-full h-full block select-none pointer-events-none"
+                      draggable={false}
+                    />
+                  </div>
+
+                  {/* 透明交互热区 */}
+                  <button
+                    type="button"
+                    className={cn('painterly-cabinet-drawer', isHovered && 'is-hovered')}
+                    style={{
+                      left: '76.5%',
+                      top: slot.top,
+                      width: '17.3%',
+                      height: slot.height,
+                    }}
+                    aria-label={drawer.title}
+                    onMouseEnter={() => {
+                      if (seqPhase === 'idle') setHoveredDrawer(idx);
+                    }}
+                    onMouseLeave={() => setHoveredDrawer((cur) => (cur === idx ? null : cur))}
+                    onFocus={() => {
+                      if (seqPhase === 'idle') setHoveredDrawer(idx);
+                    }}
+                    onBlur={() => setHoveredDrawer((cur) => (cur === idx ? null : cur))}
+                    onClick={() => launchDrawerSequence(idx)}
+                  />
+                </div>
               );
             })}
           </div>
         </div>
       </div>
 
-      {/* Scene B：拉开后的古董胡桃木实木抽屉特写 */}
-      <div
-        className={cn('painterly-drawer-scene', station === 'drawer' && 'is-open')}
-        aria-hidden={station !== 'drawer'}
-      >
+      {/* Beat 2: 视角冲入拉开的实木抽屉内腔，随后爆散消融 */}
+      {showFocusDrawer && (
         <div
-          key={drawerSwapNonce}
-          className={cn('painterly-camera', station === 'drawer' && 'painterly-drawer-swap')}
-          style={{
-            transform:
-              'perspective(1400px) translate3d(calc(var(--px, 0px) * 0.6), calc(var(--py, 0px) * 0.6), 0) rotateX(calc(var(--rx, 0deg) * 0.5)) rotateY(calc(var(--ry, 0deg) * 0.5)) scale(1.02)',
-          }}
+          className={cn(
+            'painterly-focus-layer',
+            seqPhase === 'focus' && 'is-focusing',
+            seqPhase === 'explode' && 'is-exploding'
+          )}
+          aria-hidden="true"
         >
-          <div className="painterly-stage">
-            {/* Layer 1：拉开的实木抽屉底图 */}
-            <img
-              src="/scenes/wooden-drawer-open.jpg"
-              alt="拉开的古董胡桃木片库抽屉"
-              className="w-full h-full block select-none pointer-events-none"
-              style={{ zIndex: 1, position: 'absolute', inset: 0 }}
-              draggable={false}
+          <div className="painterly-focus-camera">
+            <div className="painterly-stage">
+              <img
+                src="/scenes/wooden-drawer-open.jpg"
+                alt=""
+                className="w-full h-full block select-none pointer-events-none"
+                style={{ position: 'absolute', inset: 0, zIndex: 1 }}
+                draggable={false}
+              />
+
+              {/* 抽屉内腔蓄能发光与紧压排列的透明碟片盒剪影 */}
+              <div className="painterly-focus-pack">
+                <div className="painterly-cavity-charge" />
+                {FOCUS_PACK_OFFSETS.map((off) => {
+                  const item = drawerItems[clamp(off + 3, 0, Math.max(drawerItems.length - 1, 0))];
+                  return (
+                    <div
+                      key={off}
+                      className="painterly-focus-disc"
+                      style={{
+                        transform: `translate3d(${off * 44}px, ${18 + Math.abs(off) * 4}px, ${-Math.abs(off) * 26}px) rotateY(-32deg) rotateX(10deg) scale(${(0.94 - Math.abs(off) * 0.04).toFixed(2)})`,
+                        zIndex: 10 - Math.abs(off),
+                      }}
+                    >
+                      {item ? (
+                        <JewelCaseVisual
+                          item={item}
+                          imageProxyMode={imageProxyMode}
+                          customImageProxy={customImageProxy}
+                          compact
+                        />
+                      ) : (
+                        <div className="painterly-focus-disc-blank" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* 实木前唇遮挡层 */}
+              <img
+                src="/scenes/wooden-drawer-open.jpg"
+                alt=""
+                className="painterly-drawer-front-lip"
+                draggable={false}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Beat 3: 突然爆炸 — 中心闪光 + 双层冲击波光环 + 28 道放射光束碎片 */}
+      {seqPhase === 'explode' && !reducedMotion && (
+        <div className="painterly-explosion-layer" aria-hidden="true">
+          <div className="explosion-flash" />
+          <div className="explosion-ring explosion-ring-1" />
+          <div className="explosion-ring explosion-ring-2" />
+          {EXPLOSION_SHARDS.map((s) => (
+            <span
+              key={s.id}
+              className="explosion-shard"
+              style={
+                {
+                  '--shard-angle': `${s.angle}deg`,
+                  '--shard-len': `${s.len}px`,
+                  '--shard-w': `${s.thickness}px`,
+                  '--shard-color': s.tone,
+                  '--shard-delay': `${s.delay}ms`,
+                } as CSSProperties
+              }
             />
+          ))}
+        </div>
+      )}
 
-            {/* Layer 2：抽屉内腔透明亚克力 3D 碟片盒列队（Wave 模式） */}
-            {drawerView === 'wave' && (
-              <div
-                className={cn('painterly-drawer-cavity', isDragging && 'is-dragging')}
-                onPointerDown={handleDrawerPointerDown}
-                onPointerMove={handleDrawerPointerMove}
-                onPointerUp={handleDrawerPointerUp}
-                onPointerCancel={handleDrawerPointerUp}
-                onPointerLeave={handleDrawerPointerUp}
-                onWheel={handleDrawerWheel}
-              >
-                {drawerItems.length === 0 ? (
-                  <div className="flex h-full items-center justify-center text-sm text-amber-100/75 font-mono tracking-widest">
-                    当前木抽屉暂无影片
-                  </div>
-                ) : (
-                  <div className="disc-wave-track">
-                    {visibleCases.map(({ item, index }) => {
-                      const offset = index - virtualCaseIndex;
-                      const abs = Math.abs(offset);
-                      const isFocused = index === safeCaseIdx && !isDragging;
+      {/* Beat 4: 纯黑 DISC™ 碟片舞台（无木墙、无书房、只有碟片与瑞士极简档案栏） */}
+      <div
+        className={cn(
+          'disc-void-stage',
+          showDiscStage && 'is-active',
+          seqPhase === 'explode' && 'is-exploding'
+        )}
+        aria-hidden={!showDiscStage}
+      >
+        {/* 右上角极简 Wave | Shelf 切换胶囊（桌面端自动避让右上 4 个图标） */}
+        {seqPhase === 'disc' && (
+          <div className="disc-void-view-toggle" role="tablist" aria-label="视图切换">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={discView === 'wave'}
+              onClick={() => setDiscView('wave')}
+              className={cn('disc-void-toggle-btn', discView === 'wave' && 'is-active')}
+            >
+              Wave
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={discView === 'shelf'}
+              onClick={() => setDiscView('shelf')}
+              className={cn('disc-void-toggle-btn', discView === 'shelf' && 'is-active')}
+            >
+              Shelf
+            </button>
+          </div>
+        )}
 
-                      const tx = offset * 124 + (offset > 0 ? 18 : offset < 0 ? -18 : 0);
-                      const ty = isFocused ? -48 : Math.min(54, 18 + abs * 12 + Math.abs(offset) * 2);
-                      const tz = isFocused ? 110 : -abs * 48;
-                      const ry = isFocused ? -12 : clamp(-34 - offset * 3.5, -52, -16);
-                      const rx = isFocused ? 2 : 7;
-                      const scale = isFocused ? 1.09 : clamp(0.96 - abs * 0.055, 0.72, 0.96);
-                      const opacity = clamp(1 - abs * 0.14, 0.35, 1);
-                      const zIndex = isFocused ? 60 : 40 - Math.round(abs * 5);
+        {discView === 'wave' ? (
+          <>
+            <div
+              className={cn('disc-void-wave-area', isDragging && 'is-dragging')}
+              onPointerDown={handleDiscPointerDown}
+              onPointerMove={handleDiscPointerMove}
+              onPointerUp={handleDiscPointerUp}
+              onPointerCancel={handleDiscPointerUp}
+              onPointerLeave={handleDiscPointerUp}
+              onWheel={handleDiscWheel}
+            >
+              {drawerItems.length === 0 ? (
+                <p className="text-sm font-mono tracking-[0.2em] text-zinc-500">EMPTY ARCHIVE</p>
+              ) : (
+                <div className="disc-wave-track">
+                  {visibleCases.map(({ item, index }) => {
+                    const offset = index - virtualCaseIndex;
+                    const abs = Math.abs(offset);
+                    const isFocused = index === safeCaseIdx && !isDragging && !isExploding;
 
-                      return (
-                        <div
-                          key={item.id}
-                          className={cn('disc-jewel-slot', isFocused && 'is-pulled-out')}
-                          style={{
-                            transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) rotateX(${rx}deg) scale(${scale.toFixed(3)})`,
-                            opacity: Number(opacity.toFixed(2)),
-                            zIndex,
-                          }}
-                          role="button"
-                          tabIndex={station === 'drawer' && isFocused ? 0 : -1}
-                          aria-label={`${item.title}${isFocused ? '，点击打开胶卷盒' : '，点击移至中央'}`}
-                          onClick={() => {
-                            if (dragRef.current.moved) return;
-                            if (index === safeCaseIdx) {
-                              onSelectCase(safeDrawerIdx, item);
-                            } else {
-                              stepCase(index);
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onSelectCase(safeDrawerIdx, item);
-                            }
-                          }}
-                        >
-                          {isFocused && (
-                            <div className="disc-callout" aria-hidden="true">
-                              <span className="disc-callout-dot" />
-                              <span className="disc-callout-line" />
-                              <div className="disc-callout-box">
-                                <div className="disc-callout-primary">
-                                  {item.badge || item.metaTag || '35MM MASTER REEL'}
-                                </div>
-                                <div className="disc-callout-secondary">
-                                  {item.code} · 120MM OPTICAL DISC
-                                </div>
+                    let tx: number;
+                    let ty: number;
+                    let tz: number;
+                    let rx: number;
+                    let ry: number;
+                    let rz: number;
+                    let scale: number;
+                    let opacity: number;
+                    let transition: string;
+
+                    if (isExploding) {
+                      const vec = getScatterVector(index - safeCaseIdx, activeDrawer + 1);
+                      tx = vec.sx;
+                      ty = vec.sy;
+                      tz = vec.sz;
+                      rx = vec.rx;
+                      ry = vec.ry;
+                      rz = vec.rz;
+                      scale = 1.12;
+                      opacity = seqPhase === 'explode' ? 1 : 0.72;
+                      transition =
+                        'transform 0.28s cubic-bezier(0.12, 0.92, 0.22, 1), opacity 0.2s ease';
+                    } else {
+                      tx = offset * 130 + (offset > 0 ? 18 : offset < 0 ? -18 : 0);
+                      ty = isFocused ? -36 : Math.min(54, abs * 13 + offset * 4);
+                      tz = isFocused ? 120 : -abs * 56;
+                      ry = isFocused ? -12 : clamp(-36 - offset * 3.5, -56, -20);
+                      rx = isFocused ? 2 : 5;
+                      rz = 0;
+                      scale = isFocused ? 1.09 : clamp(1 - abs * 0.055, 0.72, 1);
+                      opacity = clamp(1 - abs * 0.15, 0.24, 1);
+                      const stagger = Math.min(abs, 5) * 18;
+                      transition = isDragging
+                        ? 'opacity 0.2s ease'
+                        : `transform 0.68s cubic-bezier(0.16, 1, 0.3, 1) ${stagger}ms, opacity 0.45s ease`;
+                    }
+
+                    const slotStyle: CSSProperties = {
+                      transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${scale.toFixed(3)})`,
+                      opacity: Number(opacity.toFixed(2)),
+                      zIndex: isFocused ? 60 : 40 - Math.round(abs * 5),
+                      transition,
+                    };
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn('disc-jewel-slot', isFocused && 'is-pulled-out')}
+                        style={slotStyle}
+                        role="button"
+                        tabIndex={seqPhase === 'disc' && isFocused ? 0 : -1}
+                        aria-label={`${item.title}${isFocused ? '，点击开盒放映' : '，点击聚焦'}`}
+                        onClick={() => {
+                          if (dragRef.current.moved || seqPhase !== 'disc') return;
+                          if (index === safeCaseIdx) {
+                            onSelectCase(safeDrawerIdx, item);
+                          } else {
+                            stepCase(index);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if ((e.key === 'Enter' || e.key === ' ') && seqPhase === 'disc') {
+                            e.preventDefault();
+                            onSelectCase(safeDrawerIdx, item);
+                          }
+                        }}
+                      >
+                        {isFocused && (
+                          <div className="disc-callout" aria-hidden="true">
+                            <span className="disc-callout-dot" />
+                            <span className="disc-callout-line" />
+                            <div className="disc-callout-box">
+                              <div className="disc-callout-primary">
+                                {item.badge || item.metaTag || '35MM MASTER REEL'}
+                              </div>
+                              <div className="disc-callout-secondary">
+                                {item.code} · 120MM OPTICAL DISC
                               </div>
                             </div>
-                          )}
+                          </div>
+                        )}
 
-                          <JewelCaseVisual
-                            item={item}
-                            imageProxyMode={imageProxyMode}
-                            customImageProxy={customImageProxy}
-                            active={isFocused}
-                          />
-                        </div>
+                        <JewelCaseVisual
+                          item={item}
+                          imageProxyMode={imageProxyMode}
+                          customImageProxy={customImageProxy}
+                          active={isFocused}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 底部精密刻度标尺与瑞士极简影片信息栏 */}
+            {seqPhase === 'disc' && drawerItems.length > 0 && (
+              <div className="disc-void-bottom">
+                <div className="disc-ruler-wrap" aria-label="片库位置刻度">
+                  <div className="disc-ruler-line" />
+                  <div className="disc-ruler-ticks">
+                    {rulerTicks.map((t) => {
+                      const isNear =
+                        Math.abs(t.itemIdx - safeCaseIdx) ===
+                        Math.min(...rulerTicks.map((x) => Math.abs(x.itemIdx - safeCaseIdx)));
+                      return (
+                        <button
+                          key={t.tickIdx}
+                          type="button"
+                          onClick={() => stepCase(t.itemIdx)}
+                          className={cn('disc-ruler-tick', isNear && 'is-active')}
+                          aria-label={`跳至第 ${t.itemIdx + 1} 盒`}
+                        >
+                          <span className="disc-ruler-label">{t.label}</span>
+                          <span className="disc-ruler-mark" />
+                        </button>
                       );
                     })}
+                  </div>
+                </div>
+
+                {activeCaseItem && (
+                  <div className="disc-void-footer">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-zinc-400 mb-1">
+                        <span className="text-white font-semibold">
+                          {String(safeCaseIdx + 1).padStart(2, '0')} /{' '}
+                          {String(drawerItems.length).padStart(2, '0')}
+                        </span>
+                        <span>{activeCaseItem.code}</span>
+                        {activeCaseItem.subtitle && (
+                          <span className="text-zinc-500 truncate">{activeCaseItem.subtitle}</span>
+                        )}
+                      </div>
+                      <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white truncate">
+                        {activeCaseItem.title}
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onSelectCase(safeDrawerIdx, activeCaseItem)}
+                        className="disc-open-cta"
+                      >
+                        <span>开盒放映</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepCase(safeCaseIdx - 1)}
+                        disabled={safeCaseIdx <= 0}
+                        className="disc-nav-btn"
+                        aria-label="上一盒"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepCase(safeCaseIdx + 1)}
+                        disabled={safeCaseIdx >= drawerItems.length - 1}
+                        className="disc-nav-btn"
+                        aria-label="下一盒"
+                      >
+                        →
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
             )}
-
-            {/* Layer 3：抽屉木质前唇与铜拉手遮挡层，让碟片盒真正“坐”在抽屉内腔里 */}
-            {drawerView === 'wave' && (
-              <img
-                src="/scenes/wooden-drawer-open.jpg"
-                alt=""
-                aria-hidden="true"
-                className="painterly-drawer-front-lip"
-                draggable={false}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* 抽屉模式顶部视图切换胶囊（位于顶部 HUD 下方） */}
-        <div className="painterly-drawer-topbar">
-          <div className="painterly-drawer-view-switch" role="tablist" aria-label="抽屉浏览模式">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={drawerView === 'wave'}
-              onClick={() => setDrawerView('wave')}
-              className={cn('painterly-drawer-tab', drawerView === 'wave' && 'is-active')}
-            >
-              3D 实木抽屉
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={drawerView === 'grid'}
-              onClick={() => setDrawerView('grid')}
-              className={cn('painterly-drawer-tab', drawerView === 'grid' && 'is-active')}
-            >
-              片架网格总览
-            </button>
-          </div>
-        </div>
-
-        {/* 片架网格总览叠加层 */}
-        {drawerView === 'grid' && (
-          <div className="painterly-drawer-grid-overlay">
-            <div className="painterly-drawer-grid-inner scrollbar-thin">
+          </>
+        ) : (
+          /* 纯黑 Shelf 网格视图 */
+          <div className="disc-void-shelf scrollbar-thin">
+            <div className="max-w-6xl mx-auto">
               {drawerItems.length === 0 ? (
-                <p className="text-center text-sm text-amber-100/75 py-16">当前木抽屉暂无影片</p>
+                <p className="text-center text-sm font-mono tracking-[0.2em] text-zinc-500 py-24">
+                  EMPTY ARCHIVE
+                </p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
                   {drawerItems.map((item) => (
                     <button
                       key={item.id}
@@ -889,15 +1167,17 @@ export function PainterlyCinemaRoom({
                         />
                       </div>
                       <div className="mt-2.5 px-0.5">
-                        <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-amber-200/60">
+                        <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-zinc-500">
                           <span>{item.code}</span>
                           {item.badge && <span className="text-amber-300">{item.badge}</span>}
                         </div>
-                        <p className="text-xs sm:text-sm font-medium text-amber-50 truncate mt-0.5 group-hover:text-amber-300 transition-colors">
+                        <p className="text-xs sm:text-sm font-medium text-zinc-100 truncate mt-0.5 group-hover:text-amber-200 transition-colors">
                           {item.title}
                         </p>
                         {item.subtitle && (
-                          <p className="text-[11px] text-amber-100/50 truncate mt-0.5">{item.subtitle}</p>
+                          <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                            {item.subtitle}
+                          </p>
                         )}
                       </div>
                     </button>
@@ -907,61 +1187,10 @@ export function PainterlyCinemaRoom({
             </div>
           </div>
         )}
-
-        {/* 抽屉前景底部胡桃木档案信息条（Wave 模式显示） */}
-        {drawerView === 'wave' && activeCaseItem && (
-          <div className="painterly-drawer-info-bar">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] sm:text-[11px] tracking-[0.14em] text-amber-200/75">
-                <span className="text-amber-100 font-semibold">
-                  {String(safeCaseIdx + 1).padStart(2, '0')} / {String(drawerItems.length).padStart(2, '0')}
-                </span>
-                <span>{activeCaseItem.code}</span>
-                {activeCaseItem.subtitle && (
-                  <span className="text-amber-100/55 truncate max-w-[200px] sm:max-w-xs">
-                    {activeCaseItem.subtitle}
-                  </span>
-                )}
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-amber-50 truncate mt-0.5">
-                {activeCaseItem.title}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => stepCase(safeCaseIdx - 1)}
-                disabled={safeCaseIdx <= 0}
-                className="painterly-drawer-nav-btn"
-                aria-label="上一盒"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                onClick={() => stepCase(safeCaseIdx + 1)}
-                disabled={safeCaseIdx >= drawerItems.length - 1}
-                className="painterly-drawer-nav-btn"
-                aria-label="下一盒"
-              >
-                →
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectCase(safeDrawerIdx, activeCaseItem)}
-                className="painterly-open-cta"
-              >
-                <span>打开胶卷盒</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* 极轻量金色夕阳浮尘氛围层 */}
-      {!reducedMotion && (
+      {/* 轻量金色夕阳浮尘（仅书房与推进阶段可见） */}
+      {!reducedMotion && seqPhase !== 'disc' && (
         <canvas ref={dustCanvasRef} className="painterly-dust-canvas" aria-hidden="true" />
       )}
     </div>
