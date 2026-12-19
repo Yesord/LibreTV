@@ -10,162 +10,226 @@ export interface DiscTextureItem {
   code: string;
 }
 
-/** 深胡桃木/烟熏橡木程序纹理（用于 3D 放映桌与片库抽屉柜） */
-export function createWoodGrainTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 512, 512);
-    grad.addColorStop(0, '#1e1714');
-    grad.addColorStop(0.5, '#261c17');
-    grad.addColorStop(1, '#191311');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
-
-    for (let i = 0; i < 180; i++) {
-      const y = (i / 180) * 512;
-      ctx.strokeStyle =
-        i % 3 === 0 ? 'rgba(110, 78, 52, 0.14)' : 'rgba(10, 7, 6, 0.24)';
-      ctx.lineWidth = 1 + (i % 3);
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      for (let x = 0; x <= 512; x += 64) {
-        const dy = Math.sin(x * 0.015 + i * 0.37) * 4.5;
-        ctx.lineTo(x, y + dy);
-      }
-      ctx.stroke();
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/** 拉丝枪灰阳极氧化金属纹理（用于 3D 放映机机身与金属滑轨） */
-export function createBrushedMetalTexture(): THREE.CanvasTexture {
+/** 复古木抽屉黄铜标签框内的做旧索引卡片纹理 */
+export function createDrawerCardTagTexture(code: string, title: string): {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+  redraw: (nextCode: string, nextTitle: string) => void;
+} {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#252b36';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 256; y++) {
-      const v = 34 + ((y * 17) % 14);
-      ctx.fillStyle = `rgb(${v}, ${v + 4}, ${v + 11})`;
-      ctx.fillRect(0, y, 256, 1);
-    }
-    for (let i = 0; i < 120; i++) {
-      const y = (i * 23) % 256;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
-      ctx.fillRect(0, y, 256, 1);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+  canvas.height = 112;
 
-/** 抽屉正面黄铜铭牌纹理（如 01 · 热门电影） */
-export function createDrawerLabelTexture(
-  indexCode: string,
-  title: string,
-  sub: string
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    drawDrawerLabelCanvas(canvas, indexCode, title, sub);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
+  const draw = (c: string, t: string) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-export function drawDrawerLabelCanvas(
-  canvas: HTMLCanvasElement,
-  indexCode: string,
-  title: string,
-  sub: string
-): void {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const g = ctx.createLinearGradient(0, 0, 512, 128);
-  g.addColorStop(0, '#3a2e1a');
-  g.addColorStop(0.5, '#594524');
-  g.addColorStop(1, '#2b2213');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 128);
-
-  ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(8, 8, 496, 112);
-
-  ctx.fillStyle = '#fde68a';
-  for (const [rx, ry] of [
-    [26, 64],
-    [486, 64],
-  ]) {
-    ctx.beginPath();
-    ctx.arc(rx, ry, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 28px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(indexCode, 54, 48);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-  ctx.fillText(title.slice(0, 10), 122, 48);
-
-  ctx.fillStyle = 'rgba(253, 230, 138, 0.72)';
-  ctx.font = '20px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(sub.slice(0, 26), 54, 92);
-}
-
-/** 远端放映银幕实时氛围纹理 */
-export function createCinemaScreenTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const g = ctx.createRadialGradient(256, 128, 24, 256, 128, 270);
-    g.addColorStop(0, '#1e3a52');
-    g.addColorStop(0.55, '#0f1c2e');
-    g.addColorStop(1, '#070b14');
+    // 做旧象牙白图书索引卡底
+    const g = ctx.createLinearGradient(0, 0, 256, 112);
+    g.addColorStop(0, '#f3ebd8');
+    g.addColorStop(1, '#e0d3b6');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillRect(0, 0, 256, 112);
 
-    ctx.strokeStyle = 'rgba(253, 230, 138, 0.14)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(20, 20, 472, 216);
+    // 细微边框与横线
+    ctx.strokeStyle = 'rgba(72, 48, 28, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(5, 5, 246, 102);
 
-    ctx.fillStyle = 'rgba(253, 230, 138, 0.55)';
-    ctx.font = '600 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.strokeStyle = 'rgba(90, 62, 36, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(16, 42);
+    ctx.lineTo(240, 42);
+    ctx.stroke();
+
+    ctx.fillStyle = '#6b3e1b';
+    ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('SCREEN 01 · 35MM PRIVATE PROJECTOR', 256, 114);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c, 128, 25);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('NOLENTV', 256, 160);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+    ctx.fillStyle = '#1f160f';
+    ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(t.slice(0, 5), 128, 76);
+  };
+
+  draw(code, title);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  return {
+    canvas,
+    texture,
+    redraw: (nextCode: string, nextTitle: string) => {
+      draw(nextCode, nextTitle);
+      texture.needsUpdate = true;
+    },
+  };
+}
+
+export interface CrtScreenController {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+  renderIdle: (t: number) => void;
+  renderPreview: (title: string, badge?: string, cover?: string) => void;
+  dispose: () => void;
+}
+
+/**
+ * 复古弧面 CRT 荧光屏实时动态贴图：
+ * - 待机态：扫描线 + 暖青荧光暗角 + CH-01 · NOLENTV 信号标识
+ * - 预览态：悬停抽屉内某张碟片盒或 /watch 装片时，经 /api/proxy 加载真实海报并渲染 scanline 电视画面！
+ */
+export function createCrtScreenTexture(): CrtScreenController {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d');
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  let loadToken = 0;
+  let lastPreviewKey = '';
+
+  const drawScanlinesAndGlass = () => {
+    if (!ctx) return;
+    // CRT 水平扫描线
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.19)';
+    for (let y = 0; y < 384; y += 4) {
+      ctx.fillRect(0, y, 512, 1.5);
+    }
+    // 弧面玻璃四周暗角
+    const vig = ctx.createRadialGradient(256, 192, 95, 256, 192, 310);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.75, 'rgba(0,0,0,0.18)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.72)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, 512, 384);
+  };
+
+  const renderIdle = (t: number) => {
+    if (!ctx) return;
+    lastPreviewKey = '';
+    const w = 512;
+    const h = 384;
+
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.5, 285);
+    bg.addColorStop(0, '#1e424d');
+    bg.addColorStop(0.55, '#0c1f28');
+    bg.addColorStop(1, '#04090d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 轻微模拟 CRT 滚动亮度带
+    const bandY = ((t * 58) % (h + 90)) - 45;
+    const band = ctx.createLinearGradient(0, bandY - 36, 0, bandY + 36);
+    band.addColorStop(0, 'rgba(139, 233, 253, 0)');
+    band.addColorStop(0.5, 'rgba(139, 233, 253, 0.08)');
+    band.addColorStop(1, 'rgba(139, 233, 253, 0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, bandY - 36, w, 72);
+
+    // 电视角标 CH-01
+    ctx.fillStyle = 'rgba(167, 243, 208, 0.9)';
+    ctx.font = 'bold 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('CH-01', 28, 26);
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.8);
+    ctx.fillStyle = `rgba(251, 191, 36, ${0.45 + pulse * 0.5})`;
+    ctx.textAlign = 'right';
+    ctx.fillText('● STANDBY', 484, 26);
+
+    // 居中台标
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(224, 247, 250, 0.92)';
+    ctx.font = 'bold 52px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText('NOLENTV', w / 2, h * 0.46);
+
+    ctx.fillStyle = 'rgba(253, 230, 138, 0.72)';
+    ctx.font = '600 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('PULL A WOODEN DRAWER TO LOAD', w / 2, h * 0.6);
+
+    drawScanlinesAndGlass();
+    texture.needsUpdate = true;
+  };
+
+  const paintPreviewCanvas = (title: string, badge?: string, img?: HTMLImageElement) => {
+    if (!ctx) return;
+    const w = 512;
+    const h = 384;
+
+    if (img && img.naturalWidth > 0) {
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      // 柔和压暗确保文字可读
+      const shade = ctx.createLinearGradient(0, h * 0.45, 0, h);
+      shade.addColorStop(0, 'rgba(0, 0, 0, 0.08)');
+      shade.addColorStop(1, 'rgba(4, 8, 14, 0.88)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.5, 290);
+      bg.addColorStop(0, '#2a4a5e');
+      bg.addColorStop(1, '#080e16');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
+    ctx.font = 'bold 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(badge ? `PLAYING · ${badge}` : 'CRT PREVIEW', 26, 24);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(title.slice(0, 14), 26, h - 24);
+
+    drawScanlinesAndGlass();
+    texture.needsUpdate = true;
+  };
+
+  const renderPreview = (title: string, badge?: string, cover?: string) => {
+    const key = `${title}|${badge || ''}|${cover || ''}`;
+    if (key === lastPreviewKey) return;
+    lastPreviewKey = key;
+    const myToken = ++loadToken;
+
+    paintPreviewCanvas(title, badge);
+    if (cover && /^https?:\/\//.test(cover)) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (myToken !== loadToken) return;
+        paintPreviewCanvas(title, badge, img);
+      };
+      img.src = `/api/proxy?url=${encodeURIComponent(cover)}`;
+    }
+  };
+
+  renderIdle(0);
+
+  return {
+    canvas,
+    texture,
+    renderIdle,
+    renderPreview,
+    dispose: () => {
+      loadToken++;
+      texture.dispose();
+    },
+  };
 }
 
 /** 绘制 3D 透明亚克力碟片/胶卷盒正面纹理（内置圆碟封面 + 四角卡扣 + 书脊 + 中心轴孔） */
@@ -180,20 +244,20 @@ function drawDiscCaseCanvas(
   const h = canvas.height;
 
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#172033');
-  bg.addColorStop(0.5, '#0c111d');
-  bg.addColorStop(1, '#080b13');
+  bg.addColorStop(0, '#1e1916');
+  bg.addColorStop(0.5, '#120f0d');
+  bg.addColorStop(1, '#090706');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
   const spineW = Math.round(w * 0.13);
   const spGrad = ctx.createLinearGradient(0, 0, spineW, 0);
   spGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
-  spGrad.addColorStop(1, 'rgba(15,23,42,0.85)');
+  spGrad.addColorStop(1, 'rgba(18,14,12,0.88)');
   ctx.fillStyle = spGrad;
   ctx.fillRect(0, 0, spineW, h);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.26)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(spineW, 0);
@@ -203,7 +267,7 @@ function drawDiscCaseCanvas(
   ctx.save();
   ctx.translate(spineW * 0.52, h * 0.5);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
+  ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
   ctx.font = 'bold 20px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -226,13 +290,13 @@ function drawDiscCaseCanvas(
     ctx.drawImage(poster, cx - dw / 2, cy - dh / 2, dw, dh);
   } else {
     const dg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 12, cx, cy, r);
-    dg.addColorStop(0, '#22d3ee');
-    dg.addColorStop(0.45, '#1e293b');
-    dg.addColorStop(1, '#090d16');
+    dg.addColorStop(0, '#c08457');
+    dg.addColorStop(0.45, '#2b2019');
+    dg.addColorStop(1, '#0c0908');
     ctx.fillStyle = dg;
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
-    ctx.fillStyle = 'rgba(253, 230, 138, 0.9)';
+    ctx.fillStyle = 'rgba(253, 230, 138, 0.92)';
     ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -240,30 +304,30 @@ function drawDiscCaseCanvas(
   }
 
   const sheen = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.24)');
-  sheen.addColorStop(0.32, 'rgba(34,211,238,0.12)');
+  sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+  sheen.addColorStop(0.32, 'rgba(139,233,253,0.1)');
   sheen.addColorStop(0.55, 'rgba(251,191,36,0.14)');
-  sheen.addColorStop(0.8, 'rgba(251,113,133,0.12)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0.2)');
+  sheen.addColorStop(0.8, 'rgba(251,113,133,0.1)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0.18)');
   ctx.fillStyle = sheen;
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   ctx.restore();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.58)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
   ctx.beginPath();
   ctx.arc(cx, cy, r * 0.23, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#060910';
+  ctx.fillStyle = '#080605';
   ctx.beginPath();
   ctx.arc(cx, cy, r * 0.11, 0, Math.PI * 2);
   ctx.fill();
@@ -281,7 +345,7 @@ function drawDiscCaseCanvas(
     ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(5, 8, 15, 0.82)';
+  ctx.fillStyle = 'rgba(8, 6, 5, 0.85)';
   ctx.fillRect(spineW + 6, h - 46, w - spineW - 12, 40);
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
@@ -303,7 +367,7 @@ function drawDiscCaseCanvas(
   ctx.fillStyle = glass;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.44)';
   ctx.lineWidth = 5;
   ctx.strokeRect(2.5, 2.5, w - 5, h - 5);
 }

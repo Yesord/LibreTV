@@ -295,7 +295,7 @@ function WatchContent() {
       {/* 极简悬浮放映操作行（无传统不透明导航框） */}
       <div className="max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center gap-2">
         <Link href="/" className="room-hud-pill text-xs flex items-center gap-1.5">
-          <span>← 返回 3D 放映室</span>
+          <span>← 返回 3D 电视柜</span>
         </Link>
         <div className="min-w-0 flex items-center gap-2 px-2">
           <span className="cinema-screen-dot shrink-0" />

@@ -22,10 +22,10 @@ const ProjectorRoom3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="fixed inset-0 bg-[#05070c] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 font-mono text-xs tracking-[0.24em] text-amber-200/75">
+      <div className="fixed inset-0 bg-[#0c0908] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 font-mono text-xs tracking-[0.22em] text-amber-200/80">
           <span className="cinema-screen-dot" />
-          <span>INITIALIZING 3D PROJECTION ROOM...</span>
+          <span>正在准备复古 3D 电视与实木抽屉柜...</span>
         </div>
       </div>
     ),
@@ -33,7 +33,7 @@ const ProjectorRoom3D = dynamic(
 );
 
 function mapDoubanToCases(items: DoubanItem[], prefix: string, tagLabel: string): ArchiveCaseItem[] {
-  return items.slice(0, 14).map((item, idx) => ({
+  return items.slice(0, 12).map((item, idx) => ({
     id: `${prefix}_${item.id}_${idx}`,
     title: item.title,
     cover: item.cover,
@@ -53,9 +53,9 @@ export default function HomePage() {
 }
 
 /**
- * 全屏无边框 Three.js 3D 放映室首页：
- * - 移除传统顶部导航栏、页脚与常驻搜索框，整个视口即为 3D 放映机 + 3 层可拉出片库抽屉柜；
- * - 视角转向抽屉时，对应 3D 抽屉沿金属导轨物理拉出，悬停盒体自动上浮，点击即触发可拖拽铰链「模拟实物开盒」。
+ * 全屏无边框 Three.js 复古电视 + 六格实木抽屉柜首页：
+ * - 上方为 CC0 Poly Haven 写实复古 CRT 电视，悬停碟片盒即可实时在弧面荧光屏预览海报；
+ * - 下方为 CC0 Poly Haven 写实六格实木抽屉柜，点击或滚动拉出对应木抽屉并翻阅透明碟片盒。
  */
 function ProjectionRoomPage() {
   const searchParams = useSearchParams();
@@ -69,7 +69,6 @@ function ProjectionRoomPage() {
   const yellowFilter = useAppStore((s) => s.yellowFilter);
   const sourceHealth = useAppStore((s) => s.sourceHealth);
   const subscriptions = useAppStore((s) => s.subscriptions);
-  const recommendSource = useAppStore((s) => s.recommendSource);
 
   const [station, setStation] = useState<CameraStation>(urlQuery ? 'drawer' : 'overview');
   const [activeDrawer, setActiveDrawer] = useState<number>(0);
@@ -87,7 +86,6 @@ function ProjectionRoomPage() {
     }
   }, [urlQuery]);
 
-  // ⌘K / Ctrl+K 快捷唤醒悬浮搜索框
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -118,31 +116,23 @@ function ProjectionRoomPage() {
       .filter((s) => !isInDisabledSubscription({ subscriptions }, s.key));
   }, [customAPIs, envSources, selectedKeys, sourceHealth, subscriptions]);
 
-  // 抽屉 01：热门电影（或检索结果抽屉）
+  // 6 格实木抽屉对应 6 大真实片库（全部免登录加载）
   const movieQuery = useQuery({
-    queryKey: ['room-drawer-movies'],
-    queryFn: ({ signal }) => api.douban('movie', '热门', 0, 14, signal),
+    queryKey: ['drawer-01-hot-movies'],
+    queryFn: ({ signal }) => api.douban('movie', '热门', 0, 12, signal),
     staleTime: 10 * 60_000,
     retry: false,
   });
 
-  // 抽屉 02：热门剧集 / Bangumi 新番
   const tvQuery = useQuery({
-    queryKey: ['room-drawer-tv', recommendSource],
-    queryFn: async ({ signal }) => {
-      if (recommendSource === 'bangumi') {
-        const cal = await api.bangumiCalendar(signal);
-        return { items: cal.days.flatMap((d) => d.items).slice(0, 14) };
-      }
-      return api.douban('tv', '热门', 0, 14, signal);
-    },
+    queryKey: ['drawer-02-hot-tv'],
+    queryFn: ({ signal }) => api.douban('tv', '热门', 0, 12, signal),
     staleTime: 10 * 60_000,
     retry: false,
   });
 
-  // 抽屉 03：高分热榜
   const hotQuery = useQuery({
-    queryKey: ['room-drawer-hot'],
+    queryKey: ['drawer-03-weekly-hot'],
     queryFn: async ({ signal }) => {
       try {
         const r = await api.hotList('douban_movie_weekly', signal);
@@ -150,13 +140,42 @@ function ProjectionRoomPage() {
       } catch {
         // 回落豆瓣高分电影
       }
-      return api.douban('movie', '豆瓣高分', 0, 14, signal);
+      return api.douban('movie', '豆瓣高分', 0, 12, signal);
     },
     staleTime: 10 * 60_000,
     retry: false,
   });
 
-  // 检索查询（提交搜索后自动替换抽屉 01 并拉开抽屉展示结果）
+  const classicQuery = useQuery({
+    queryKey: ['drawer-04-classic'],
+    queryFn: ({ signal }) => api.douban('movie', '经典', 0, 12, signal),
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
+
+  const sciFiQuery = useQuery({
+    queryKey: ['drawer-05-scifi'],
+    queryFn: ({ signal }) => api.douban('movie', '科幻', 0, 12, signal),
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
+
+  const animeQuery = useQuery({
+    queryKey: ['drawer-06-anime'],
+    queryFn: async ({ signal }) => {
+      try {
+        const cal = await api.bangumiCalendar(signal);
+        const flat = cal.days.flatMap((d) => d.items).slice(0, 12);
+        if (flat.length > 0) return { items: flat };
+      } catch {
+        // 回落豆瓣日本动画
+      }
+      return api.douban('tv', '日本动画', 0, 12, signal);
+    },
+    staleTime: 15 * 60_000,
+    retry: false,
+  });
+
   const searchQuery = useQuery({
     queryKey: ['search', urlQuery, selectedKeys, yellowFilter],
     queryFn: ({ signal }) => api.search(urlQuery.slice(0, 100), selectedSources, yellowFilter, { signal }),
@@ -169,26 +188,9 @@ function ProjectionRoomPage() {
     [urlQuery, searchQuery.data]
   );
 
-  const movieCases = useMemo(
-    () => mapDoubanToCases(movieQuery.data?.items ?? [], 'MOV', '热门电影'),
-    [movieQuery.data]
-  );
-  const tvCases = useMemo(
-    () =>
-      mapDoubanToCases(
-        tvQuery.data?.items ?? [],
-        recommendSource === 'bangumi' ? 'BGM' : 'TV',
-        recommendSource === 'bangumi' ? '每日新番' : '热门剧集'
-      ),
-    [tvQuery.data, recommendSource]
-  );
-  const hotCases = useMemo(
-    () => mapDoubanToCases(hotQuery.data?.items ?? [], 'HOT', '高分热榜'),
-    [hotQuery.data]
-  );
   const searchCases = useMemo<ArchiveCaseItem[]>(
     () =>
-      searchGroups.slice(0, 14).map((g, idx) => ({
+      searchGroups.slice(0, 12).map((g, idx) => ({
         id: g.key,
         title: g.name,
         cover: g.pic,
@@ -200,50 +202,53 @@ function ProjectionRoomPage() {
     [searchGroups]
   );
 
+  const movieCases = useMemo(
+    () => mapDoubanToCases(movieQuery.data?.items ?? [], 'MOV', '热门电影'),
+    [movieQuery.data]
+  );
+  const tvCases = useMemo(
+    () => mapDoubanToCases(tvQuery.data?.items ?? [], 'TV', '热门剧集'),
+    [tvQuery.data]
+  );
+  const hotCases = useMemo(
+    () => mapDoubanToCases(hotQuery.data?.items ?? [], 'HOT', '高分热榜'),
+    [hotQuery.data]
+  );
+  const classicCases = useMemo(
+    () => mapDoubanToCases(classicQuery.data?.items ?? [], 'CLS', '经典电影'),
+    [classicQuery.data]
+  );
+  const sciFiCases = useMemo(
+    () => mapDoubanToCases(sciFiQuery.data?.items ?? [], 'SCI', '科幻电影'),
+    [sciFiQuery.data]
+  );
+  const animeCases = useMemo(
+    () => mapDoubanToCases(animeQuery.data?.items ?? [], 'ANM', '每日新番'),
+    [animeQuery.data]
+  );
+
   const drawers = useMemo<RoomDrawerData[]>(
     () => [
       urlQuery
         ? {
             id: 'search',
             code: '00',
-            title: `检索：${urlQuery.slice(0, 6)}`,
-            sub: searchQuery.isFetching
-              ? 'SCANNING ARCHIVE...'
-              : `${searchGroups.length} REELS MATCHED`,
+            title: `检索 ${urlQuery.slice(0, 4)}`,
             items: searchCases,
           }
         : {
             id: 'movies',
             code: '01',
             title: '热门电影',
-            sub: '35MM FEATURE REELS',
             items: movieCases,
           },
-      {
-        id: 'tv',
-        code: '02',
-        title: recommendSource === 'bangumi' ? '每日新番' : '热门剧集',
-        sub: recommendSource === 'bangumi' ? 'BANGUMI ANIME BOX' : 'SERIES ARCHIVE BOX',
-        items: tvCases,
-      },
-      {
-        id: 'hot',
-        code: '03',
-        title: '高分热榜',
-        sub: 'WEEKLY MASTER ED.',
-        items: hotCases,
-      },
+      { id: 'tv', code: '02', title: '热门剧集', items: tvCases },
+      { id: 'hot', code: '03', title: '高分热榜', items: hotCases },
+      { id: 'classic', code: '04', title: '经典电影', items: classicCases },
+      { id: 'scifi', code: '05', title: '科幻动作', items: sciFiCases },
+      { id: 'anime', code: '06', title: '每日新番', items: animeCases },
     ],
-    [
-      urlQuery,
-      searchQuery.isFetching,
-      searchGroups.length,
-      searchCases,
-      movieCases,
-      tvCases,
-      hotCases,
-      recommendSource,
-    ]
+    [urlQuery, searchCases, movieCases, tvCases, hotCases, classicCases, sciFiCases, animeCases]
   );
 
   const runSearch = (raw: string) => {
@@ -278,8 +283,7 @@ function ProjectionRoomPage() {
   const isModalOpen = Boolean(unboxTarget) || historyOpen || searchOpen;
 
   return (
-    <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#05070c]">
-      {/* 全屏 Three.js 3D 放映室与可拉出抽屉柜 */}
+    <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#0c0908]">
       <ProjectorRoom3D
         station={station}
         onStationChange={setStation}
@@ -290,18 +294,18 @@ function ProjectionRoomPage() {
         isModalOpen={isModalOpen}
       />
 
-      {/* 左上角极简空间标识（无边框导航条） */}
+      {/* 左上角极简标识 */}
       <div className="fixed top-4 left-4 z-20 flex items-center gap-2 pointer-events-none">
         <button
           type="button"
           onClick={() => setStation('overview')}
           className="room-hud-pill pointer-events-auto flex items-center gap-2"
-          aria-label="回到 3D 放映室全景"
+          aria-label="回到 3D 电视与实木抽屉柜全景"
         >
           <span className="cinema-screen-dot" />
           <span className="font-bold tracking-wider brand-gradient text-xs sm:text-sm">NOLENTV</span>
           <span className="hidden sm:inline font-mono text-[9px] tracking-[0.2em] text-zinc-400">
-            35MM BOOTH
+            RETRO TV
           </span>
         </button>
 
@@ -321,14 +325,14 @@ function ProjectionRoomPage() {
         )}
       </div>
 
-      {/* 右上角 4 枚极简悬浮图标按钮 */}
+      {/* 右上角极简图标 */}
       <div className="fixed top-4 right-4 z-20 flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => setSearchOpen((v) => !v)}
           className="room-hud-pill !px-2.5"
-          title="检索胶卷 (⌘K)"
-          aria-label="检索胶卷"
+          title="检索影片 (⌘K)"
+          aria-label="检索影片"
         >
           <Icon name="search" className="w-4 h-4" />
         </button>
@@ -341,25 +345,15 @@ function ProjectionRoomPage() {
         >
           <Icon name="clock" className="w-4 h-4" />
         </button>
-        <Link
-          href="/live"
-          className="room-hud-pill !px-2.5"
-          title="电视直播"
-          aria-label="电视直播"
-        >
+        <Link href="/live" className="room-hud-pill !px-2.5" title="电视直播" aria-label="电视直播">
           <Icon name="bolt" className="w-4 h-4" />
         </Link>
-        <Link
-          href="/admin"
-          className="room-hud-pill !px-2.5"
-          title="片源管理后台"
-          aria-label="片源管理后台"
-        >
+        <Link href="/admin" className="room-hud-pill !px-2.5" title="片源管理后台" aria-label="片源管理后台">
           <Icon name="gear" className="w-4 h-4" />
         </Link>
       </div>
 
-      {/* 按需唤起的居中悬浮搜索条（非导航框常驻） */}
+      {/* 按需唤起悬浮搜索条 */}
       {searchOpen && (
         <div
           className="fixed inset-0 z-40 flex items-start justify-center pt-[16vh] bg-black/45 backdrop-blur-sm px-4 animate-fade-in"
@@ -379,7 +373,7 @@ function ProjectionRoomPage() {
               ref={searchInputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="输入片名，自动拉开 3D 胶卷抽屉展示结果..."
+              placeholder="输入片名，自动拉开第一个实木抽屉展示结果..."
               className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
               maxLength={100}
             />
@@ -390,23 +384,23 @@ function ProjectionRoomPage() {
         </div>
       )}
 
-      {/* 底部居中悬浮镜头操控舱（极简透明玻璃药丸） */}
+      {/* 底部极简镜头操控舱 */}
       <div className="fixed inset-x-0 bottom-5 z-20 flex flex-col items-center gap-2 pointer-events-none px-4">
         {station === 'drawer' && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 max-w-xl">
             {drawers.map((d, idx) => (
               <button
                 key={d.id}
                 type="button"
                 onClick={() => setActiveDrawer(idx)}
                 className={cn(
-                  'room-hud-pill text-[11px] font-mono transition-all',
+                  'room-hud-pill text-[11px] font-mono transition-all !py-1 !px-2.5',
                   activeDrawer === idx
                     ? '!border-amber-300/70 !text-amber-200 !bg-amber-400/15'
                     : 'text-zinc-400 hover:text-white'
                 )}
               >
-                {d.code} · {d.title}
+                {d.code} {d.title}
               </button>
             ))}
           </div>
@@ -418,34 +412,33 @@ function ProjectionRoomPage() {
             onClick={() => setStation('overview')}
             className={cn('room-dock-btn', station === 'overview' && 'is-active')}
           >
-            放映室全景
+            全景观影台
           </button>
           <button
             type="button"
             onClick={() => setStation('drawer')}
             className={cn('room-dock-btn', station === 'drawer' && 'is-active')}
           >
-            拉开片库抽屉
+            拉开木质抽屉
           </button>
           <button
             type="button"
-            onClick={() => setStation('projector')}
-            className={cn('room-dock-btn', station === 'projector' && 'is-active')}
+            onClick={() => setStation('tv')}
+            className={cn('room-dock-btn', station === 'tv' && 'is-active')}
           >
-            放映机特写
+            复古电视特写
           </button>
         </div>
 
-        <p className="text-[10px] font-mono tracking-[0.18em] text-zinc-400/80 text-center">
+        <p className="text-[10px] font-mono tracking-[0.16em] text-zinc-400/80 text-center">
           {station === 'overview'
-            ? '点击右侧抽屉柜或向下滚动拉开 3D 片库 · 点击左侧放映机检视细节'
+            ? '点击任意实木抽屉拉出选片 · 点击上方复古电视推进检视'
             : station === 'drawer'
-              ? '左右拖拽 / 滚轮 / ←→ 翻阅抽屉内胶卷盒 · 点击任意盒体开盒放映'
-              : '切换至「拉开片库抽屉」挑选影片，装入 35MM 放映机即刻放映'}
+              ? '滚轮 / 上下拖拽 / ←→ 翻阅木抽屉内碟片盒 · 悬停实时投射电视预览'
+              : '切换至「拉开木质抽屉」挑选碟片盒，点击开盒即可在电视播放'}
         </p>
       </div>
 
-      {/* 模拟实物开盒 3D 铰链详情弹窗 */}
       <DiscUnboxModal
         target={unboxTarget}
         onClose={() => setUnboxTarget(null)}

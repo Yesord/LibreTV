@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { buildProjectorModel } from './build-models';
+import { useEffect, useRef, useState } from 'react';
+import { applyStudioEnvironment, loadRetroTvModel } from './build-models';
 import { createDiscCaseTexture } from './textures';
 
 /**
- * /watch 真实 Three.js 3D 放映机插盒装片动效层（约 1.55s，播放前运行）：
- * 1. APPROACH (0.00 - 0.35s)：携带对应影片真实封面的 3D 碟片盒飞至发光进片槽前对齐；
- * 2. INSERT   (0.35 - 0.95s)：沿槽口直线滑入锁定，指示灯切换、双 35mm 铝制卷盘高速旋转；
- * 3. IGNITE   (0.95 - 1.55s)：放映灯与体积丁达尔光束骤亮，镜头推向物镜后淡出并彻底释放 GPU！
+ * /watch 真实 CC0 Poly Haven 复古 3D CRT 电视装片与入画动效（约 1.65s）：
+ * 1. APPROACH (0.00 - 0.45s)：携带对应影片真实封面的 3D 透明碟片盒滑至电视机前；
+ * 2. LOAD & TUNE (0.45 - 1.00s)：碟片平稳推入机底，弧面 CRT 玻璃荧光屏点亮并加载对应海报扫描线画面；
+ * 3. ZOOM INTO CRT (1.00 - 1.65s)：镜头直接推进 glowing CRT 屏幕中心并平滑淡出揭幕 ArtPlayer 正片，随即彻底释放 GPU！
  */
 export function ProjectorInsert3D({
   title,
@@ -25,7 +25,7 @@ export function ProjectorInsert3D({
   onComplete: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [phaseLabel, setPhaseLabel] = useState('ALIGNING 35MM CARTRIDGE');
+  const [phaseLabel, setPhaseLabel] = useState('LOADING FILM CARTRIDGE');
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function ProjectorInsert3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.22;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -61,41 +61,40 @@ export function ProjectorInsert3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x05070c);
+    scene.background = new THREE.Color(0x0c0908);
 
-    const camera = new THREE.PerspectiveCamera(40, width / Math.max(height, 1), 0.1, 25);
-    camera.position.set(0.35, 1.38, 2.75);
-    camera.lookAt(0.0, 0.72, 0.1);
+    const camera = new THREE.PerspectiveCamera(38, width / Math.max(height, 1), 0.05, 20);
+    camera.position.set(0.18, 0.34, 1.42);
+    camera.lookAt(-0.04, 0.24, 0.0);
 
-    scene.add(new THREE.AmbientLight(0x28354d, 1.1));
-    const key = new THREE.SpotLight(0xffe7c2, 34, 12, Math.PI / 3, 0.55, 1.2);
-    key.position.set(1.2, 3.2, 3.0);
+    const { envRT, pmrem } = applyStudioEnvironment(renderer, scene);
+
+    const key = new THREE.SpotLight(0xffe7c4, 14, 10, Math.PI / 3, 0.6, 1.2);
+    key.position.set(0.9, 1.8, 1.8);
     scene.add(key);
-    const rim = new THREE.PointLight(0x22d3ee, 10, 6);
-    rim.position.set(1.4, 1.0, 0.8);
+    const rim = new THREE.PointLight(0xfbbf24, 4, 5);
+    rim.position.set(-1.1, 0.9, -0.8);
     scene.add(rim);
 
-    const projector = buildProjectorModel();
-    projector.cartridgeGroup.visible = true;
-    projector.cartridgeGroup.position.set(0.05, 0.42, 1.85);
-    projector.cartridgeGroup.rotation.x = 0.28;
-    scene.add(projector.group);
+    // 电视底部的温润胡桃木桌面
+    const topDesk = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.08, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x3a2518, roughness: 0.62, metalness: 0.08 })
+    );
+    topDesk.position.set(0, -0.04, 0.15);
+    scene.add(topDesk);
 
-    // 将真实影片封面渲染到即将插入的 3D 碟片盒表面
     const { texture: cartTex, cancel: cancelCartTex } = createDiscCaseTexture({
       id: replayKey,
       title,
       cover,
       code: episodeLabel,
     });
-    projector.cartridgeFaceMat.map = cartTex;
-    projector.cartridgeFaceMat.needsUpdate = true;
 
     let done = false;
     let rafId = 0;
-    let fadeTriggered = false;
-    let lastLabel = 'ALIGNING 35MM CARTRIDGE';
-    const start = performance.now();
+    let disposed = false;
+    let crtDispose: (() => void) | null = null;
 
     const finish = () => {
       if (done) return;
@@ -109,81 +108,83 @@ export function ProjectorInsert3D({
     };
     window.addEventListener('keydown', onKey);
 
-    const tick = (now: number) => {
-      if (done) return;
-      const t = (now - start) / 1000;
-      const dt = 0.016;
-
-      projector.beamMat.uniforms.uTime.value = t;
-
-      let reelSpeed = 1.6;
-
-      if (t < 0.38) {
-        // APPROACH: 碟片盒平稳抬起并对齐发光槽口
-        const p = t / 0.38;
-        const e = 1 - Math.pow(1 - p, 3);
-        projector.cartridgeGroup.position.set(0.05, 0.42 + e * 0.1, 1.85 - e * 0.8);
-        projector.cartridgeGroup.rotation.x = 0.28 * (1 - e);
-        projector.slotGlowMat.color.setHex(0x22d3ee);
-        projector.slotGlowMat.opacity = 0.55 + e * 0.35;
-        projector.beamMat.uniforms.uIntensity.value = 0.25;
-        projector.ledAmberMat.color.setHex(0xfbbf24);
-        projector.ledCyanMat.color.setHex(0x164e63);
-        camera.position.set(0.35 - e * 0.12, 1.38 - e * 0.08, 2.75 - e * 0.22);
-        camera.lookAt(0.02, 0.72, 0.15);
-      } else if (t < 0.98) {
-        // INSERT & LOCK: 物理推进槽口并触发卡扣震动 + 卷盘加速
-        const p = (t - 0.38) / 0.6;
-        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-        projector.cartridgeGroup.position.set(0.05, 0.52, 1.05 - e * 0.94);
-        projector.cartridgeGroup.rotation.x = 0;
-        const clickBump = p > 0.88 ? Math.sin((p - 0.88) * 26) * 0.012 : 0;
-        projector.group.position.z = -clickBump;
-
-        reelSpeed = 1.6 + e * 7.8;
-        projector.slotGlowMat.color.setHex(p > 0.75 ? 0xfbbf24 : 0x22d3ee);
-        projector.slotGlowMat.opacity = 1;
-        projector.beamMat.uniforms.uIntensity.value = 0.32 + e * 0.38;
-        projector.ledCyanMat.color.setHex(p > 0.75 ? 0x22d3ee : 0x164e63);
-
-        if (lastLabel !== 'CARTRIDGE LOCKED · SPINNING UP') {
-          lastLabel = 'CARTRIDGE LOCKED · SPINNING UP';
-          setPhaseLabel(lastLabel);
+    loadRetroTvModel()
+      .then((tv) => {
+        if (disposed || done) {
+          tv.crt.dispose();
+          return;
         }
-        camera.position.set(0.23, 1.3, 2.53 - e * 0.25);
-        camera.lookAt(0.06, 0.74, 0.05);
-      } else if (t < 1.56) {
-        // IGNITE: 光源爆燃、镜头推向发光物镜并淡出揭幕正片
-        const p = (t - 0.98) / 0.58;
-        const e = p * p;
-        projector.cartridgeGroup.visible = false;
-        reelSpeed = 9.4;
-        projector.beamMat.uniforms.uIntensity.value = 0.7 + e * 0.95;
-        projector.lensGlowMat.opacity = 1;
-        camera.position.set(0.23 + e * 0.62, 1.3 - e * 0.42, 2.28 - e * 0.95);
-        camera.lookAt(0.75, 0.68, 0.0);
+        crtDispose = tv.crt.dispose;
+        tv.cartridgeGroup.visible = true;
+        tv.cartridgeGroup.position.set(-0.04, 0.04, 0.72);
+        tv.cartridgeGroup.rotation.x = 0.25;
+        tv.cartridgeFaceMat.map = cartTex;
+        tv.cartridgeFaceMat.needsUpdate = true;
+        scene.add(tv.group);
 
-        if (lastLabel !== 'LAMP IGNITED · 24FPS') {
-          lastLabel = 'LAMP IGNITED · 24FPS';
-          setPhaseLabel(lastLabel);
-        }
-        if (p > 0.28 && !fadeTriggered) {
-          fadeTriggered = true;
-          setFading(true);
-        }
-      } else {
+        let tuned = false;
+        let fadeStarted = false;
+        let lastLabel = 'LOADING FILM CARTRIDGE';
+        const start = performance.now();
+
+        const tick = (now: number) => {
+          if (done || disposed) return;
+          const t = (now - start) / 1000;
+
+          if (t < 0.45) {
+            const p = t / 0.45;
+            const e = 1 - Math.pow(1 - p, 3);
+            tv.cartridgeGroup.position.set(-0.04, 0.02 + e * 0.015, 0.72 - e * 0.28);
+            tv.cartridgeGroup.rotation.x = 0.25 * (1 - e);
+            tv.crt.renderIdle(t);
+            camera.position.set(0.18 - e * 0.06, 0.34 - e * 0.04, 1.42 - e * 0.14);
+            camera.lookAt(-0.05, 0.23, 0.04);
+          } else if (t < 1.0) {
+            const p = (t - 0.45) / 0.55;
+            const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            tv.cartridgeGroup.position.set(-0.04, 0.02, 0.44 - e * 0.42);
+            tv.cartridgeGroup.rotation.x = 0;
+
+            if (!tuned && p > 0.25) {
+              tuned = true;
+              tv.crt.renderPreview(title, episodeLabel, cover);
+            }
+            tv.screenLight.intensity = 1.4 + e * 2.2;
+            if (lastLabel !== 'TUNING CRT CHANNEL') {
+              lastLabel = 'TUNING CRT CHANNEL';
+              setPhaseLabel(lastLabel);
+            }
+            camera.position.set(0.12 - e * 0.12, 0.3 - e * 0.05, 1.28 - e * 0.3);
+            camera.lookAt(-0.07, 0.24, 0.12);
+          } else if (t < 1.65) {
+            const p = (t - 1.0) / 0.65;
+            const e = p * p;
+            tv.cartridgeGroup.visible = false;
+            tv.screenLight.intensity = 3.6 + e * 2.4;
+            if (lastLabel !== 'SIGNAL LOCKED · ENTERING') {
+              lastLabel = 'SIGNAL LOCKED · ENTERING';
+              setPhaseLabel(lastLabel);
+            }
+            camera.position.set(-0.072 * e, 0.25 - e * 0.01, 0.98 - e * 0.58);
+            camera.lookAt(-0.072, 0.242, 0.16);
+            if (p > 0.28 && !fadeStarted) {
+              fadeStarted = true;
+              setFading(true);
+            }
+          } else {
+            finish();
+            return;
+          }
+
+          renderer.render(scene, camera);
+          rafId = requestAnimationFrame(tick);
+        };
+
+        rafId = requestAnimationFrame(tick);
+      })
+      .catch(() => {
         finish();
-        return;
-      }
-
-      projector.leftReel.rotation.z -= reelSpeed * dt;
-      projector.rightReel.rotation.z -= reelSpeed * 0.92 * dt;
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
+      });
 
     const onResize = () => {
       const w = container.clientWidth || 960;
@@ -195,10 +196,14 @@ export function ProjectorInsert3D({
     window.addEventListener('resize', onResize);
 
     return () => {
+      disposed = true;
       done = true;
       cancelAnimationFrame(rafId);
       cancelCartTex();
       cartTex.dispose();
+      crtDispose?.();
+      envRT.dispose();
+      pmrem.dispose();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
       scene.traverse((obj) => {
@@ -216,15 +221,15 @@ export function ProjectorInsert3D({
 
   return (
     <div
-      className={`absolute inset-0 z-30 bg-[#05070c] cursor-pointer transition-opacity duration-500 ${
+      className={`absolute inset-0 z-30 bg-[#0c0908] cursor-pointer transition-opacity duration-500 ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       onClick={onComplete}
       role="status"
-      aria-label={`正在将 ${title} 装入 3D 放映机`}
+      aria-label={`正在将 ${title} 装入复古 3D 电视`}
     >
       <div ref={containerRef} className="w-full h-full" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 px-5 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-amber-200/80">
+      <div className="pointer-events-none absolute inset-x-0 bottom-4 px-5 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-amber-200/85">
         <span className="inline-flex items-center gap-2">
           <span className="cinema-screen-dot" />
           <span>{phaseLabel}</span>
