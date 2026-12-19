@@ -380,6 +380,7 @@ export function CinemaMotion() {
               if (!revealed) {
                 revealed = true;
                 canvas.classList.add('is-ready');
+                document.documentElement.classList.add('cinema-webgl-ready');
               }
             };
           }
@@ -776,6 +777,7 @@ export function CinemaMotion() {
       cursorDot?.remove();
       cursorRing?.remove();
       document.documentElement.classList.remove(
+        'cinema-webgl-ready',
         'cinema-cursor-ready',
         'cinema-cursor-visible',
         'cinema-cursor-hover',

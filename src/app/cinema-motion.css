@@ -16,11 +16,15 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  background-color: #f6f7f9;
+}
+
+html.dark {
+  background-color: #07090f;
 }
 
 body {
   overflow-x: clip;
-  position: relative;
 }
 
 .dark body {
@@ -31,12 +35,19 @@ body {
     linear-gradient(180deg, #07090f 0%, #0b101b 55%, #07090f 100%) !important;
 }
 
+/* Once WebGL canvas paints at z-index: -1, make body transparent so the shader shines behind
+   all normal-flow content AND fixed modals/drawers/toasts without ever overriding body > div */
+html.cinema-webgl-ready body {
+  background: transparent !important;
+  background-image: none !important;
+}
+
 #cinema-webgl-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   display: block;
   opacity: 0;
@@ -46,12 +57,6 @@ body {
 
 #cinema-webgl-canvas.is-ready {
   opacity: 1;
-}
-
-/* Ensure app tree renders cleanly above WebGL canvas */
-body > div:not(#cinema-preloader):not(.cinema-cursor-dot):not(.cinema-cursor-ring):not(.cinema-click-halo) {
-  position: relative;
-  z-index: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -543,7 +548,7 @@ body.cinema-preloading {
    5. Choreographed Hero Entrance, Shimmering Brand & Luminous Search Capsule
    -------------------------------------------------------------------------- */
 .cinema-page-enter {
-  animation: cinemaCameraPullBack 0.88s var(--cinema-ease-out) both;
+  animation: cinemaCameraPullBack 0.88s var(--cinema-ease-out) backwards;
 }
 
 @keyframes cinemaCameraPullBack {
@@ -552,7 +557,7 @@ body.cinema-preloading {
 }
 
 .cinema-hero-stage {
-  animation: cinemaHeroRise 0.78s var(--cinema-ease-out) var(--hero-delay, 0ms) both;
+  animation: cinemaHeroRise 0.78s var(--cinema-ease-out) var(--hero-delay, 0ms) backwards;
 }
 
 @keyframes cinemaHeroRise {
