@@ -18,6 +18,7 @@ const PlayerShell = dynamic(() => import('@/components/player-shell').then((m) =
 import { EmptyState, LoadingState, Spinner } from '@/components/states';
 import { SwitchSourceModal } from '@/components/switch-source';
 import { SkipMarkPanel } from '@/components/skip-mark-panel';
+import { ProjectorDeckBar, ProjectorInsertOverlay } from '@/components/projector-insert-stage';
 import {
   endingTailSeconds,
   skipMarkKey,
@@ -29,7 +30,6 @@ import type { PlayerSkipApi } from '@/components/player-shell';
 import { useToast } from '@/components/toast';
 import { enqueueDownload } from '@/components/download-manager';
 import { Icon } from '@/components/icon';
-import { useAuth } from '@/components/auth';
 import { resolveSource, useAppStore } from '@/lib/store';
 import { qualityKey } from '@/lib/quality';
 import {
@@ -59,18 +59,19 @@ function WatchContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const store = useAppStore();
-  const { verified } = useAuth();
   const { toast } = useToast();
 
   const sourceKey = searchParams.get('source') || '';
   const vodId = searchParams.get('id') || '';
   const directUrl = searchParams.get('url') || '';
   const titleParam = searchParams.get('title') || '';
+  const picParam = searchParams.get('pic') || '';
   const indexParam = parseInt(searchParams.get('index') || '0', 10) || 0;
 
   const [reversed, setReversed] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [skipPanelOpen, setSkipPanelOpen] = useState(false);
+  const [insertReplayNonce, setInsertReplayNonce] = useState(0);
   // 播放器对外暴露的精确时间读取接口（「记录当前」用），随播放器卸载置空
   const playerApiRef = useRef<PlayerSkipApi | null>(null);
   // 播放框：小屏「跳过标记」抽屉要按它的底边算剩余高度，避免压住画面
@@ -110,16 +111,17 @@ function WatchContent() {
     detail: searchParams.get('detail') || undefined,
   });
 
-  // 详情查询：无 id（纯直连链接分享）时跳过
+  // 详情查询：无 id（纯直连链接分享）时跳过（播放端免授权）
   const detailQuery = useQuery({
     queryKey: ['detail', sourceKey, vodId, source?.url],
     queryFn: ({ signal }) => api.detail(vodId, source!, signal),
-    enabled: Boolean(source && vodId && verified),
+    enabled: Boolean(source && vodId),
     staleTime: 5 * 60_000,
   });
 
   const episodes = useMemo(() => detailQuery.data?.episodes ?? [], [detailQuery.data]);
   const videoTitle = titleParam || detailQuery.data?.videoInfo?.title || '未知视频';
+  const coverUrl = picParam || detailQuery.data?.videoInfo?.cover || undefined;
 
   // 当前播放地址：优先取剧集列表中的当前集，其次直连 URL 参数
   const currentUrl = useMemo(() => {
@@ -172,7 +174,7 @@ function WatchContent() {
 
   // 写入观看历史（进入页面即记录，进度后续增量更新）
   useEffect(() => {
-    if (!verified || !sourceKey || !currentUrl) return;
+    if (!sourceKey || !currentUrl) return;
     const timer = setTimeout(() => {
       upsertHistory({
         sourceKey,
@@ -189,7 +191,7 @@ function WatchContent() {
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [verified, sourceKey, vodId, currentIndex, videoTitle, currentUrl]);
+  }, [sourceKey, vodId, currentIndex, videoTitle, currentUrl]);
 
   // 播放中与暂停时的进度落盘逻辑一致，共用同一回调
   const handleProgress = useCallback(
@@ -263,23 +265,18 @@ function WatchContent() {
 
   const orderedEpisodes = reversed ? [...episodes].map((_, i) => episodes.length - 1 - i) : episodes.map((_, i) => i);
 
-  if (!verified) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-faint text-sm">等待访问验证...</p>
-      </div>
-    );
-  }
-
   if (!source) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <h1 className="text-content font-medium mb-2">点播源不存在</h1>
-          <p className="text-sm text-muted mb-4">
-            该视频来自点播源「{sourceKey}」，但它可能已被删除。请在设置中重新添加后重试。
+        <div className="text-center max-w-md admin-panel-card rounded-2xl p-6">
+          <h1 className="text-content font-semibold mb-2">点播源未启用或已失效</h1>
+          <p className="text-sm text-muted mb-5">
+            该影片来自点播源「{sourceKey}」，请前往后台管理启用对应片源或返回片库重新抽片。
           </p>
-          <Link href="/" className="btn-primary">返回首页</Link>
+          <div className="flex items-center justify-center gap-2">
+            <Link href="/" className="btn-primary btn-sm">返回片库抽屉</Link>
+            <Link href="/admin" className="btn-ghost btn-sm">片源管理后台</Link>
+          </div>
         </div>
       </div>
     );
@@ -328,7 +325,19 @@ function WatchContent() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
           <div>
-            <div ref={playerFrameRef} className="aspect-video bg-black rounded-lg overflow-hidden cinema-player-stage">
+            <ProjectorDeckBar
+              title={videoTitle}
+              sourceName={source.name}
+              episodeLabel={episodes.length > 0 ? `REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}` : 'REEL 01'}
+              onReplayInsert={() => setInsertReplayNonce((n) => n + 1)}
+            />
+            <div ref={playerFrameRef} className="relative aspect-video bg-black rounded-lg overflow-hidden cinema-player-stage">
+              <ProjectorInsertOverlay
+                title={videoTitle}
+                cover={coverUrl}
+                episodeLabel={episodes.length > 0 ? `EP ${String(currentIndex + 1).padStart(2, '0')}` : '35MM'}
+                replayKey={`${sourceKey}:${vodId || directUrl}:${insertReplayNonce}`}
+              />
               {currentUrl ? (
                 <PlayerShell
                   url={currentUrl}

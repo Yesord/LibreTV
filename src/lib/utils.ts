@@ -101,6 +101,7 @@ export function buildWatchUrl(params: {
   episodeUrl?: string;
   sourceUrl?: string;
   detail?: string;
+  pic?: string;
 }): string {
   const sp = new URLSearchParams();
   sp.set('source', params.sourceKey);
@@ -110,5 +111,6 @@ export function buildWatchUrl(params: {
   if (params.episodeUrl) sp.set('url', params.episodeUrl);
   if (params.sourceUrl) sp.set('sourceUrl', params.sourceUrl);
   if (params.detail) sp.set('detail', params.detail);
+  if (params.pic) sp.set('pic', params.pic);
   return `/watch?${sp.toString()}`;
 }

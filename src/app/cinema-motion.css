@@ -1012,14 +1012,1192 @@ html.cinema-playing .cinema-player-stage {
 }
 
 /* --------------------------------------------------------------------------
-   8. Accessibility: Reduced Motion Respect
+   8. 3D Crystal Film & Disc Archive Drawer (DISC™ Inspired)
+   -------------------------------------------------------------------------- */
+.disc-drawer-root {
+  position: relative;
+}
+
+.disc-wave-cabinet {
+  position: relative;
+  border-radius: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(34, 211, 238, 0.07), transparent 68%),
+    radial-gradient(ellipse 50% 40% at 50% 95%, rgba(251, 191, 36, 0.06), transparent 70%),
+    linear-gradient(180deg, rgba(8, 11, 19, 0.84) 0%, rgba(4, 6, 11, 0.94) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 34px 90px -28px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  padding: 1.5rem 1.25rem 1.25rem;
+}
+
+html:not(.dark) .disc-wave-cabinet {
+  border-color: rgba(15, 23, 42, 0.10);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(37, 99, 235, 0.06), transparent 68%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.94) 100%);
+  box-shadow: 0 24px 60px -26px rgba(15, 23, 42, 0.18);
+}
+
+.disc-wave-stage {
+  position: relative;
+  height: clamp(290px, 42vw, 390px);
+  width: 100%;
+  perspective: 1650px;
+  perspective-origin: 50% 48%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  overflow: visible;
+}
+
+.disc-wave-stage.is-dragging {
+  cursor: grabbing;
+}
+
+/* Matte metallic cinema drawer guide rail inside the archive cabinet */
+.disc-drawer-rail {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 24px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 18%,
+    rgba(251, 191, 36, 0.32) 50%,
+    rgba(255, 255, 255, 0.14) 82%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.18);
+  pointer-events: none;
+}
+
+html:not(.dark) .disc-drawer-rail {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.14) 50%, transparent);
+  box-shadow: none;
+}
+
+.disc-wave-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disc-jewel-slot {
+  position: absolute;
+  width: clamp(164px, 21vw, 224px);
+  height: clamp(164px, 21vw, 224px);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transition:
+    transform 0.62s var(--cinema-ease-out),
+    opacity 0.45s ease;
+  outline: none;
+}
+
+.disc-wave-stage.is-dragging .disc-jewel-slot {
+  transition: opacity 0.25s ease;
+}
+
+/* Architectural callout leader line anchored to the pulled-out case */
+.disc-callout {
+  position: absolute;
+  top: -12px;
+  left: 72%;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 30;
+  white-space: nowrap;
+  animation: cinemaFadeIn 0.36s var(--cinema-ease-out) both;
+}
+
+.disc-callout-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #fde68a;
+  background: rgba(15, 23, 42, 0.9);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.75);
+  flex-shrink: 0;
+}
+
+.disc-callout-line {
+  width: 34px;
+  height: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.52);
+  border-left: 1px solid rgba(255, 255, 255, 0.52);
+  transform: skewX(-28deg);
+  margin-left: 2px;
+  margin-right: 4px;
+}
+
+html:not(.dark) .disc-callout-line {
+  border-color: rgba(15, 23, 42, 0.38);
+}
+
+.disc-callout-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.disc-callout-primary {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #f8fafc;
+  color: #090d16;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.disc-callout-secondary {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(7, 10, 18, 0.85);
+  color: rgba(226, 232, 240, 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+@media (max-width: 640px) {
+  .disc-callout {
+    display: none;
+  }
+}
+
+/* Transparent 3D Crystal Polycarbonate Jewel Case (Spine + Clips + 120mm Disc) */
+.jewel-case {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    rgba(15, 23, 42, 0.28) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 24px 44px -14px rgba(0, 0, 0, 0.88),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: border-color 0.35s ease, box-shadow 0.4s ease;
+}
+
+html:not(.dark) .jewel-case {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(226, 232, 240, 0.65) 100%);
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow:
+    0 18px 34px -16px rgba(15, 23, 42, 0.26),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.jewel-case.is-active {
+  border-color: rgba(253, 230, 138, 0.62);
+  box-shadow:
+    0 34px 66px -14px rgba(0, 0, 0, 0.95),
+    0 0 36px -10px rgba(34, 211, 238, 0.34),
+    0 0 26px -10px rgba(251, 191, 36, 0.28),
+    inset 0 1px 2px rgba(255, 255, 255, 0.65);
+}
+
+.jewel-spine {
+  width: 13%;
+  min-width: 18px;
+  height: 100%;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(10, 14, 24, 0.65));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 2px;
+  overflow: hidden;
+}
+
+.jewel-spine-code,
+.jewel-spine-title {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: rgba(226, 232, 240, 0.72);
+  max-height: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:not(.dark) .jewel-spine-code,
+html:not(.dark) .jewel-spine-title {
+  color: rgba(30, 41, 59, 0.72);
+}
+
+.jewel-tray {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 0%, rgba(5, 8, 15, 0.45) 100%);
+}
+
+/* Molded 4-corner polycarbonate disc clips (iconic DISC™ detail) */
+.jewel-clip {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.22), transparent 70%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.jewel-clip.tl { top: 7px; left: 7px; }
+.jewel-clip.tr { top: 7px; right: 7px; }
+.jewel-clip.bl { bottom: 7px; left: 7px; }
+.jewel-clip.br { bottom: 7px; right: 7px; }
+
+.jewel-disc {
+  position: relative;
+  width: 96%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #0b101b;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+}
+
+.jewel-disc-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jewel-disc-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 80%);
+  color: rgba(253, 230, 138, 0.85);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+/* Subtle iridescent optical disc reflection + fine groove rings */
+.jewel-disc-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 25deg,
+      rgba(255, 255, 255, 0.18) 0deg,
+      rgba(34, 211, 238, 0.12) 48deg,
+      transparent 105deg,
+      rgba(251, 191, 36, 0.14) 175deg,
+      rgba(251, 113, 133, 0.10) 225deg,
+      transparent 290deg,
+      rgba(255, 255, 255, 0.18) 360deg
+    ),
+    repeating-radial-gradient(
+      circle at center,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 5px
+    );
+  mix-blend-mode: screen;
+}
+
+/* Center transparent polycarbonate spindle hub & real hole */
+.jewel-disc-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26%;
+  height: 26%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.55), rgba(148, 163, 184, 0.25) 60%, rgba(15, 23, 42, 0.72) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.jewel-disc-hole {
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  background: #060910;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.jewel-glass-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.05) 26%,
+    transparent 45%,
+    rgba(255, 255, 255, 0.09) 78%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+}
+
+/* Precision Mechanical Ruler Track at Drawer Bottom */
+.disc-ruler-wrap {
+  position: relative;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.5rem 0.25rem;
+}
+
+.disc-ruler-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22) 15%, rgba(255, 255, 255, 0.22) 85%, transparent);
+}
+
+html:not(.dark) .disc-ruler-line {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.18) 50%, transparent);
+}
+
+.disc-ruler-ticks {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.disc-ruler-tick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px;
+  color: rgba(148, 163, 184, 0.48);
+  transition: color 0.25s ease;
+}
+
+.disc-ruler-tick:hover,
+.disc-ruler-tick.is-active {
+  color: #fde68a;
+}
+
+html:not(.dark) .disc-ruler-tick.is-active {
+  color: #2563eb;
+}
+
+.disc-ruler-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.disc-ruler-mark {
+  width: 1px;
+  height: 7px;
+  background: currentColor;
+  transition: height 0.25s var(--cinema-ease-out);
+}
+
+.disc-ruler-tick.is-active .disc-ruler-mark {
+  width: 2px;
+  height: 13px;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+}
+
+@media (max-width: 640px) {
+  .disc-ruler-label {
+    display: none;
+  }
+}
+
+/* Swiss Minimalist Archive Footer under Drawer */
+.disc-wave-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+html:not(.dark) .disc-wave-footer {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+.disc-open-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #060910;
+  background: linear-gradient(120deg, #67e8f9 0%, #fde68a 58%, #fda4af 100%);
+  box-shadow: 0 12px 28px -10px rgba(251, 191, 36, 0.52);
+  transition: transform 0.28s var(--cinema-ease-spring), filter 0.25s ease;
+}
+
+.disc-open-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.06);
+}
+
+.disc-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+html:not(.dark) .disc-nav-btn {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.8);
+  color: #0f172a;
+}
+
+.disc-nav-btn:hover:not(:disabled) {
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.disc-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Shelf Mode Cards */
+.disc-shelf-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(11, 16, 26, 0.65);
+  backdrop-filter: blur(10px);
+  transition: transform 0.42s var(--cinema-ease-out), border-color 0.3s ease, box-shadow 0.35s ease;
+}
+
+html:not(.dark) .disc-shelf-card {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+.disc-shelf-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(251, 191, 36, 0.46);
+  box-shadow: 0 22px 42px -18px rgba(0, 0, 0, 0.78);
+}
+
+.disc-shelf-case-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+/* --------------------------------------------------------------------------
+   9. Physical Hinged Unboxing Modal (模拟实物开盒 — Reference Image 1)
+   -------------------------------------------------------------------------- */
+.unbox-modal-shell {
+  background:
+    radial-gradient(ellipse 75% 40% at 50% 0%, rgba(34, 211, 238, 0.10), transparent 64%),
+    linear-gradient(180deg, #07090f 0%, #05060b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 40px 110px -20px rgba(0, 0, 0, 0.96);
+  color: #f8fafc;
+}
+
+.unbox-stage {
+  position: relative;
+  width: min(320px, 84vw);
+  height: min(260px, 68vw);
+  perspective: 1350px;
+  perspective-origin: 50% 48%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.unbox-case-assembly {
+  position: relative;
+  width: min(230px, 60vw);
+  height: min(230px, 60vw);
+  transform-style: preserve-3d;
+  transform: rotateX(6deg);
+}
+
+.unbox-contact-shadow {
+  position: absolute;
+  inset: 8px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.92) 0%, transparent 72%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+/* Box Base & Disc Tray */
+.unbox-base {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(145deg, rgba(24, 32, 48, 0.92) 0%, rgba(9, 13, 22, 0.98) 100%);
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.72),
+    0 24px 52px -14px rgba(0, 0, 0, 0.92);
+  transform-style: preserve-3d;
+}
+
+.unbox-base-spine {
+  width: 24px;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(15, 23, 42, 0.85));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unbox-base-spine span {
+  writing-mode: vertical-rl;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: rgba(253, 230, 138, 0.75);
+}
+
+.unbox-base-tray {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  transform-style: preserve-3d;
+}
+
+.unbox-disc {
+  position: relative;
+  width: 96%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75);
+  will-change: transform;
+}
+
+.unbox-disc.is-spinning .jewel-disc-art,
+.unbox-showcase-disc.is-spinning .jewel-disc-art {
+  animation: discTurntableSpin 14s linear infinite;
+}
+
+@keyframes discTurntableSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Hinged Transparent Polycarbonate Lid (transform-origin strictly on left hinge!) */
+.unbox-lid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  right: 0;
+  border-radius: 2px 12px 12px 2px;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(148, 163, 184, 0.12) 100%
+  );
+  backdrop-filter: blur(2px) brightness(1.06);
+  -webkit-backdrop-filter: blur(2px) brightness(1.06);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.4),
+    8px 0 24px -10px rgba(0, 0, 0, 0.75);
+  touch-action: none;
+  cursor: grab;
+  z-index: 12;
+  will-change: transform;
+}
+
+.unbox-lid.is-dragging {
+  cursor: grabbing;
+}
+
+.unbox-lid-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.34) 42%,
+    rgba(103, 232, 249, 0.14) 52%,
+    transparent 74%
+  );
+  background-size: 220% 100%;
+}
+
+/* Metallic Hinge Knuckles along the left seam */
+.unbox-hinge {
+  position: absolute;
+  left: -4px;
+  width: 7px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #94a3b8, #f8fafc 45%, #475569);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.unbox-hinge.top { top: 22px; }
+.unbox-hinge.bottom { bottom: 22px; }
+
+.unbox-lid-stamp {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.48);
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+/* Tactile Side Pull-Tab Latch (拉片) */
+.unbox-pull-tab {
+  position: absolute;
+  right: -18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 8px 7px;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid rgba(253, 230, 138, 0.58);
+  border-left: none;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(15, 23, 42, 0.94));
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(251, 191, 36, 0.25);
+  color: #fde68a;
+  white-space: nowrap;
+  z-index: 16;
+  animation: pullTabNudge 2.4s ease-in-out infinite;
+}
+
+.unbox-pull-tab.is-open {
+  animation: none;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: rgba(226, 232, 240, 0.8);
+}
+
+@keyframes pullTabNudge {
+  0%, 100% { transform: translateY(-50%) translateX(0); }
+  50% { transform: translateY(-50%) translateX(-4px); }
+}
+
+.unbox-pull-grip {
+  width: 3px;
+  height: 20px;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.unbox-pull-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* Decorative Optical Film / Audio Waveform */
+.unbox-waveform {
+  width: min(460px, 100%);
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.unbox-waveform-bar {
+  width: 2px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #67e8f9, #fde68a);
+  transition: height 0.3s ease, opacity 0.3s ease;
+}
+
+/* Product Reveal Section (smoothly unfolds as lid crosses threshold) */
+.unbox-reveal-body {
+  opacity: 0.34;
+  transform: translateY(10px);
+  filter: blur(1.5px);
+  transition: opacity 0.5s var(--cinema-ease-out), transform 0.55s var(--cinema-ease-out), filter 0.45s ease;
+}
+
+.unbox-reveal-body.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  filter: none;
+}
+
+.unbox-showcase-disc {
+  position: relative;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+}
+
+.disc-project-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1.25rem;
+  border-radius: 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #060910;
+  background: linear-gradient(120deg, #22d3ee 0%, #fbbf24 55%, #fb7185 100%);
+  box-shadow: 0 14px 32px -12px rgba(34, 211, 238, 0.65);
+  transition: transform 0.25s var(--cinema-ease-spring), filter 0.2s ease;
+}
+
+.disc-project-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.08);
+}
+
+.unbox-ep-btn {
+  padding: 0.45rem 0.4rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.unbox-ep-btn:hover {
+  border-color: rgba(34, 211, 238, 0.65);
+  background: rgba(34, 211, 238, 0.16);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   10. /watch 3D Projector Cartridge Insertion Bay & Deck Chrome
+   -------------------------------------------------------------------------- */
+.projector-deck-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: linear-gradient(180deg, rgba(16, 22, 34, 0.84) 0%, rgba(9, 13, 22, 0.92) 100%);
+  backdrop-filter: blur(12px);
+}
+
+html:not(.dark) .projector-deck-bar {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+.projector-mini-reels {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.projector-mini-reel {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px dashed rgba(253, 230, 138, 0.72);
+  box-shadow: inset 0 0 0 4px rgba(15, 23, 42, 0.9), 0 0 8px rgba(251, 191, 36, 0.25);
+  animation: discTurntableSpin 6s linear infinite;
+  animation-play-state: paused;
+}
+
+html.cinema-playing .projector-mini-reel {
+  animation-play-state: running;
+}
+
+/* 3D Projector Cartridge Loading Overlay */
+.projector-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: radial-gradient(circle at 50% 44%, #101624 0%, #05070c 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.46s var(--cinema-ease-out);
+}
+
+.projector-overlay.phase-ignite {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.projector-chassis {
+  position: relative;
+  width: min(360px, 84%);
+  padding: 1rem 1.25rem 1.1rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #1b2232 0%, #0d121d 100%);
+  box-shadow:
+    0 24px 55px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  z-index: 4;
+}
+
+.projector-reels-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.projector-reel-wheel {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(226, 232, 240, 0.45);
+  background: radial-gradient(circle, #060910 24%, #1e293b 28%, #0f172a 100%);
+  animation: discTurntableSpin 2.2s linear infinite;
+}
+
+.projector-overlay.phase-insert .projector-reel-wheel,
+.projector-overlay.phase-ignite .projector-reel-wheel {
+  animation-duration: 0.65s;
+}
+
+.projector-reel-spoke {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  right: 3px;
+  height: 1.5px;
+  background: rgba(253, 230, 138, 0.55);
+  transform: translateY(-50%);
+}
+
+.projector-reel-spoke.r60 { transform: translateY(-50%) rotate(60deg); }
+.projector-reel-spoke.r120 { transform: translateY(-50%) rotate(120deg); }
+
+.projector-deck-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+}
+
+.projector-deck-code {
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  color: rgba(148, 163, 184, 0.75);
+}
+
+.projector-deck-status {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #fde68a;
+}
+
+.projector-leds {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 0.65rem;
+}
+
+.projector-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.projector-led.is-lit {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+}
+
+.projector-led.amber.is-lit {
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95);
+}
+
+.projector-led.cyan.is-lit {
+  background: #22d3ee;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.95);
+}
+
+.projector-slot-mouth {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: #030408;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+}
+
+.projector-slot-lip {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08) 50%, transparent);
+}
+
+.projector-slot-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 8%, rgba(34, 211, 238, 0.55) 35%, rgba(251, 191, 36, 0.85) 50%, rgba(34, 211, 238, 0.55) 65%, transparent 92%);
+  opacity: 0.25;
+  transition: opacity 0.32s ease;
+}
+
+.projector-overlay.phase-insert .projector-slot-glow,
+.projector-overlay.phase-ignite .projector-slot-glow {
+  opacity: 1;
+}
+
+/* Incoming 3D Film Cartridge / Optical Disc Sliding Into the Slot */
+.projector-cartridge-stage {
+  position: relative;
+  width: min(240px, 66%);
+  height: 118px;
+  margin-top: -12px;
+  perspective: 900px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 3;
+}
+
+.projector-cartridge {
+  display: flex;
+  width: 100%;
+  height: 104px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(140deg, rgba(30, 41, 59, 0.9), rgba(9, 13, 22, 0.96));
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+  transform-origin: center top;
+  transform: translate3d(0, 48px, 60px) rotateX(44deg) scale(1.04);
+  opacity: 0.95;
+  transition:
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease;
+}
+
+.projector-overlay.phase-insert .projector-cartridge {
+  transform: translate3d(0, -68px, -24px) rotateX(8deg) scale(0.84);
+  opacity: 0.2;
+}
+
+.projector-overlay.phase-ignite .projector-cartridge {
+  transform: translate3d(0, -88px, -40px) rotateX(0deg) scale(0.76);
+  opacity: 0;
+}
+
+.projector-cartridge-spine {
+  width: 24px;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.28), rgba(15, 23, 42, 0.92));
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  color: #fde68a;
+}
+
+.projector-cartridge-spine span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.18em;
+}
+
+.projector-cartridge-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  min-width: 0;
+}
+
+.projector-cartridge-disc {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
+}
+
+.projector-cartridge-label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.projector-lamp-flare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(253, 230, 138, 0.65) 0%, rgba(34, 211, 238, 0.35) 36%, transparent 72%);
+  opacity: 0;
+  transform: scale(0.45);
+  transition: opacity 0.42s ease, transform 0.5s var(--cinema-ease-out);
+  z-index: 6;
+}
+
+.projector-overlay.phase-ignite .projector-lamp-flare {
+  opacity: 0.95;
+  transform: scale(1.8);
+}
+
+.projector-skip-hint {
+  position: absolute;
+  bottom: 12px;
+  right: 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(203, 213, 225, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   11. Admin Studio Glass Panel
+   -------------------------------------------------------------------------- */
+.admin-panel-card {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: linear-gradient(165deg, rgba(16, 22, 36, 0.84) 0%, rgba(9, 13, 22, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 24px 54px -22px rgba(0, 0, 0, 0.86);
+}
+
+html:not(.dark) .admin-panel-card {
+  border-color: rgba(15, 23, 42, 0.10);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 16px 36px -20px rgba(15, 23, 42, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   12. Accessibility: Reduced Motion Respect
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   #cinema-webgl-canvas,
   #cinema-preloader,
   .cinema-cursor-dot,
   .cinema-cursor-ring,
-  .cinema-click-halo {
+  .cinema-click-halo,
+  .projector-overlay {
     display: none !important;
   }
 
@@ -1028,7 +2206,11 @@ html.cinema-playing .cinema-player-stage {
   .cinema-marquee-3d,
   .cinema-reveal-card,
   .brand-gradient,
-  .cinema-search-shell::before {
+  .cinema-search-shell::before,
+  .unbox-pull-tab,
+  .unbox-disc.is-spinning .jewel-disc-art,
+  .unbox-showcase-disc.is-spinning .jewel-disc-art,
+  .projector-mini-reel {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;

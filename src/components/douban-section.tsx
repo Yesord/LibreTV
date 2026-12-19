@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/client-api';
 import { useAppStore } from '@/lib/store';
@@ -13,12 +13,20 @@ import {
   type DoubanCategory,
 } from '@/lib/douban-categories';
 import { mergeRecommendationPages, nextRecommendationOffset, RECOMMEND_PAGE_SIZE } from '@/lib/recommendation-pages';
-import { DoubanCard } from './video-card';
+import { DiscDrawerStage, type ArchiveCaseItem } from './disc-drawer-stage';
 
 const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-/** 首页推荐区：数据源由设置决定（豆瓣热门 / Bangumi 新番放送 / 影视热榜），二选一展示 */
-export function RecommendSection({ onPick }: { onPick: (title: string) => void }) {
+export interface PickedArchiveDisc {
+  title: string;
+  cover?: string;
+  rating?: string;
+  code: string;
+  subtitle?: string;
+}
+
+/** 首页推荐区：将豆瓣热门 / Bangumi 新番 / 影视热榜直接呈现在 3D 透明胶卷/碟片抽屉中 */
+export function RecommendSection({ onPick }: { onPick: (disc: PickedArchiveDisc) => void }) {
   const doubanEnabled = useAppStore((s) => s.doubanEnabled);
   const recommendSource = useAppStore((s) => s.recommendSource);
 
@@ -28,23 +36,27 @@ export function RecommendSection({ onPick }: { onPick: (title: string) => void }
   return <DoubanView onPick={onPick} />;
 }
 
-/**
- * 豆瓣推荐：影视切换 + 标签筛选；设置里配置了自定义栏目时改为按栏目切换。
- * 首批 50 条，滚动接近列表末尾时获取下一批真实数据；分类之间隔离缓存。
- * 空页/完全重复页停止；下一页失败时保留现有卡片，用户可以重试。
- */
-function DoubanView({ onPick }: { onPick: (title: string) => void }) {
+function toArchiveItems(items: DoubanItem[], prefix: string, subtitleLabel: string): ArchiveCaseItem[] {
+  return items.map((item, idx) => ({
+    id: `${prefix}_${item.id}_${idx}`,
+    title: item.title,
+    cover: item.cover,
+    badge: item.rating ? `★ ${item.rating}` : subtitleLabel,
+    subtitle: [subtitleLabel, item.rating ? `评分 ${item.rating}` : undefined].filter(Boolean).join(' · '),
+    metaTag: item.isTv ? 'SERIES · 35MM' : 'FEATURE · 35MM',
+    code: `${prefix}-${String(idx + 1).padStart(3, '0')}`,
+  }));
+}
+
+function DoubanView({ onPick }: { onPick: (disc: PickedArchiveDisc) => void }) {
   const rawCategories = useAppStore((s) => s.doubanCategories);
-  // 编辑中的空名称/空标签条目不会进入首页；填完即自动生效
   const categories = useMemo(() => normalizeDoubanCategories(rawCategories), [rawCategories]);
   const custom = categories.length > 0;
   const first = categories[0];
   const [activeId, setActiveId] = useState<string | null>(first?.id ?? null);
   const [type, setType] = useState<'movie' | 'tv'>(first?.type ?? 'movie');
   const [tag, setTag] = useState(first?.tag ?? '热门');
-  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // 设置里增删/重排栏目后，保证当前选中项仍然有效（失效则回到第一个）
   useEffect(() => {
     if (!custom) {
       if (activeId !== null) setActiveId(null);
@@ -68,17 +80,10 @@ function DoubanView({ onPick }: { onPick: (title: string) => void }) {
 
   const tags = type === 'movie' ? MOVIE_TAGS : TV_TAGS;
   const items = useMemo(() => mergeRecommendationPages(query.data?.pages ?? []), [query.data]);
-  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = query;
-
-  useEffect(() => {
-    const target = loadMoreRef.current;
-    if (!target || !hasNextPage || isFetching || isFetchNextPageError || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage({ cancelRefetch: false });
-    }, { rootMargin: '600px 0px' });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage, type, tag]);
+  const archiveItems = useMemo(
+    () => toArchiveItems(items, type === 'movie' ? 'MOV' : 'SER', `${type === 'movie' ? '电影' : '剧集'} · ${tag}`),
+    [items, type, tag]
+  );
 
   const switchType = (t: 'movie' | 'tv') => {
     if (t === type) return;
@@ -94,92 +99,80 @@ function DoubanView({ onPick }: { onPick: (title: string) => void }) {
   };
 
   return (
-    <section aria-label="影视推荐">
-      {!custom && (
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="flex bg-chip rounded-lg p-0.5">
-              <TypeButton active={type === 'movie'} onClick={() => switchType('movie')}>
-                电影
-              </TypeButton>
-              <TypeButton active={type === 'tv'} onClick={() => switchType('tv')}>
-                剧集
-              </TypeButton>
-            </div>
+    <section aria-label="影视片库抽屉">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        {!custom && (
+          <div className="flex bg-chip rounded-lg p-0.5 border border-line">
+            <TypeButton active={type === 'movie'} onClick={() => switchType('movie')}>
+              电影胶卷
+            </TypeButton>
+            <TypeButton active={type === 'tv'} onClick={() => switchType('tv')}>
+              剧集典藏
+            </TypeButton>
           </div>
-        </div>
-      )}
+        )}
 
-      {custom ? (
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              className={cn(
-                'px-2.5 py-1 rounded-full text-xs transition-colors',
-                c.id === activeId ? 'bg-accent text-on-accent' : 'bg-chip text-muted hover:text-content hover:bg-hover'
-              )}
-              onClick={() => selectCategory(c)}
-            >
-              {c.name}
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          {custom
+            ? categories.map((c) => (
+                <ChipButton key={c.id} active={c.id === activeId} onClick={() => selectCategory(c)}>
+                  {c.name}
+                </ChipButton>
+              ))
+            : tags.map((t) => (
+                <ChipButton key={t} active={t === tag} onClick={() => setTag(t)}>
+                  {t}
+                </ChipButton>
+              ))}
         </div>
-      ) : (
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {tags.map((t) => (
-            <button
-              key={t}
-              className={cn(
-                'px-2.5 py-1 rounded-full text-xs transition-colors',
-                t === tag ? 'bg-accent text-on-accent' : 'bg-chip text-muted hover:text-content hover:bg-hover'
-              )}
-              onClick={() => setTag(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
+      </div>
 
       {query.isError && items.length === 0 ? (
-        <div className="text-center text-sm text-faint py-8">
-          <p>推荐内容加载失败</p>
-          <button className="btn-ghost btn-sm mt-2" onClick={() => void query.refetch()}>重试</button>
+        <div className="text-center text-sm text-faint py-12">
+          <p>片库抽屉加载失败</p>
+          <button className="btn-ghost btn-sm mt-2" onClick={() => void query.refetch()}>
+            重试
+          </button>
         </div>
       ) : query.isLoading ? (
-        <GridSkeleton />
-      ) : items.length === 0 ? (
-        <p className="text-center text-sm text-faint py-8">该分类暂无推荐内容</p>
+        <DrawerSkeleton />
       ) : (
-        <div data-recommendation-grid className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
-          {items.map((item) => (
-            <DoubanCard key={item.id} item={item} onClick={() => onPick(item.title)} />
-          ))}
-        </div>
-      )}
-      {items.length > 0 && (
-        <div ref={loadMoreRef} data-recommendation-more className="text-center text-sm text-muted py-6">
-          {query.isFetchingNextPage ? (
-            <p role="status">正在加载更多推荐...</p>
-          ) : query.isFetchNextPageError ? (
-            <div role="status">
-              <p>加载更多失败，已加载内容仍可浏览</p>
-              <button className="btn-ghost btn-sm mt-2" onClick={() => void query.fetchNextPage({ cancelRefetch: false })}>重试加载更多</button>
+        <>
+          <DiscDrawerStage
+            items={archiveItems}
+            drawerLabel={`DRAWER 01 · ${type === 'movie' ? 'CINEMA REELS' : 'SERIES BOXES'} · ${tag}`}
+            footerActionLabel="抽出开盒"
+            onPullOut={(picked) => {
+              const original = items.find((x, i) => `${type === 'movie' ? 'MOV' : 'SER'}_${x.id}_${i}` === picked.id);
+              onPick({
+                title: picked.title,
+                cover: original?.cover ?? picked.cover,
+                rating: original?.rating,
+                code: picked.code,
+                subtitle: picked.subtitle,
+              });
+            }}
+          />
+
+          {items.length > 0 && query.hasNextPage && (
+            <div className="text-center mt-5">
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                disabled={query.isFetchingNextPage}
+                onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
+              >
+                {query.isFetchingNextPage ? '正在拉出更多胶卷盒...' : `加载更多片库胶卷（当前 ${items.length} 盒）`}
+              </button>
             </div>
-          ) : query.hasNextPage ? (
-            <button className="btn-ghost btn-sm" onClick={() => void query.fetchNextPage({ cancelRefetch: false })}>加载更多</button>
-          ) : (
-            <p role="status">已显示全部 {items.length} 部推荐</p>
           )}
-        </div>
+        </>
       )}
     </section>
   );
 }
 
-/** Bangumi 每日放送：星期筛选，一次拉全量无分页 */
-function BangumiView({ onPick }: { onPick: (title: string) => void }) {
+function BangumiView({ onPick }: { onPick: (disc: PickedArchiveDisc) => void }) {
   const [weekday, setWeekday] = useState<number | 'all'>('all');
 
   const query = useQuery({
@@ -187,15 +180,20 @@ function BangumiView({ onPick }: { onPick: (title: string) => void }) {
     queryFn: ({ signal }) => api.bangumiCalendar(signal),
   });
 
-  let items: DoubanItem[] = [];
-  if (query.data) {
-    items = weekday === 'all'
+  const items = useMemo(() => {
+    if (!query.data) return [];
+    return weekday === 'all'
       ? query.data.days.flatMap((d) => d.items)
       : (query.data.days.find((d) => d.weekday === weekday)?.items ?? []);
-  }
+  }, [query.data, weekday]);
+
+  const archiveItems = useMemo(
+    () => toArchiveItems(items, 'BGM', weekday === 'all' ? '每日新番' : WEEKDAYS[weekday - 1]),
+    [items, weekday]
+  );
 
   return (
-    <section aria-label="新番放送推荐">
+    <section aria-label="新番放送抽屉">
       <div className="flex flex-wrap gap-1.5 mb-4">
         <ChipButton active={weekday === 'all'} onClick={() => setWeekday('all')}>
           全部
@@ -208,15 +206,23 @@ function BangumiView({ onPick }: { onPick: (title: string) => void }) {
       </div>
 
       {query.isError ? (
-        <p className="text-center text-sm text-faint py-8">推荐内容加载失败，可稍后重试或在设置中关闭</p>
+        <p className="text-center text-sm text-faint py-12">新番片库加载失败，请稍后重试</p>
       ) : query.isLoading ? (
-        <GridSkeleton />
+        <DrawerSkeleton />
       ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
-          {items.map((item) => (
-            <DoubanCard key={item.id} item={item} onClick={() => onPick(item.title)} />
-          ))}
-        </div>
+        <DiscDrawerStage
+          items={archiveItems}
+          drawerLabel="DRAWER 02 · BANGUMI ANIME REELS"
+          footerActionLabel="抽出开盒"
+          onPullOut={(picked) =>
+            onPick({
+              title: picked.title,
+              cover: picked.cover,
+              code: picked.code,
+              subtitle: picked.subtitle,
+            })
+          }
+        />
       )}
     </section>
   );
@@ -231,8 +237,7 @@ const HOT_LISTS = [
   { id: 'baidu_teleplay', label: '百度热播剧' },
 ];
 
-/** 影视热榜（60s API）：豆瓣五个周榜 + 百度热播剧，chips 切换 */
-function HotListView({ onPick }: { onPick: (title: string) => void }) {
+function HotListView({ onPick }: { onPick: (disc: PickedArchiveDisc) => void }) {
   const [listId, setListId] = useState(HOT_LISTS[0].id);
 
   const query = useQuery({
@@ -240,10 +245,12 @@ function HotListView({ onPick }: { onPick: (title: string) => void }) {
     queryFn: ({ signal }) => api.hotList(listId, signal),
   });
 
-  const items = query.data?.items ?? [];
+  const items = useMemo(() => query.data?.items ?? [], [query.data]);
+  const activeLabel = HOT_LISTS.find((l) => l.id === listId)?.label ?? '热榜';
+  const archiveItems = useMemo(() => toArchiveItems(items, 'HOT', activeLabel), [items, activeLabel]);
 
   return (
-    <section aria-label="影视榜单推荐">
+    <section aria-label="影视热榜抽屉">
       <div className="flex flex-wrap gap-1.5 mb-4">
         {HOT_LISTS.map((l) => (
           <ChipButton key={l.id} active={listId === l.id} onClick={() => setListId(l.id)}>
@@ -253,39 +260,43 @@ function HotListView({ onPick }: { onPick: (title: string) => void }) {
       </div>
 
       {query.isError ? (
-        <p className="text-center text-sm text-faint py-8">推荐内容加载失败，可稍后重试或在设置中关闭</p>
+        <p className="text-center text-sm text-faint py-12">热榜片库加载失败，请稍后重试</p>
       ) : query.isLoading ? (
-        <GridSkeleton />
+        <DrawerSkeleton />
       ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
-          {items.map((item) => (
-            <DoubanCard key={item.id} item={item} onClick={() => onPick(item.title)} />
-          ))}
-        </div>
+        <DiscDrawerStage
+          items={archiveItems}
+          drawerLabel={`DRAWER 03 · ${activeLabel}`}
+          footerActionLabel="抽出开盒"
+          onPullOut={(picked) =>
+            onPick({
+              title: picked.title,
+              cover: picked.cover,
+              code: picked.code,
+              subtitle: picked.subtitle,
+            })
+          }
+        />
       )}
     </section>
   );
 }
 
-function GridSkeleton() {
-  return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
-      {Array.from({ length: 16 }).map((_, i) => (
-        <div key={i}>
-          <div className="aspect-[2/3] rounded-lg bg-chip animate-pulse" />
-          <div className="h-3 mt-2 rounded bg-chip animate-pulse" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ChipButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function TypeButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
+      type="button"
       className={cn(
-        'px-2.5 py-1 rounded-full text-xs transition-colors',
-        active ? 'bg-accent text-on-accent' : 'bg-chip text-muted hover:text-content hover:bg-hover'
+        'px-3 py-1 rounded-md text-xs transition-colors',
+        active ? 'bg-accent text-on-accent font-medium' : 'text-muted hover:text-content'
       )}
       onClick={onClick}
     >
@@ -294,14 +305,44 @@ function ChipButton({ active, onClick, children }: { active: boolean; onClick: (
   );
 }
 
-function TypeButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function ChipButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
-      className={cn('px-3.5 py-1.5 rounded-md text-sm transition-colors', active ? 'bg-accent text-on-accent' : 'text-muted hover:text-content')}
+      type="button"
+      className={cn(
+        'px-2.5 py-1 rounded-full text-xs transition-colors border',
+        active
+          ? 'bg-accent text-on-accent border-accent font-medium'
+          : 'bg-chip/80 text-muted border-line/60 hover:text-content hover:bg-hover'
+      )}
       onClick={onClick}
-      aria-pressed={active}
     >
       {children}
     </button>
+  );
+}
+
+function DrawerSkeleton() {
+  return (
+    <div className="disc-wave-cabinet py-14 px-6 flex flex-col items-center justify-center gap-4">
+      <div className="flex items-center justify-center gap-5 overflow-hidden">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div
+            key={i}
+            className="w-36 h-36 sm:w-44 sm:h-44 rounded-xl bg-white/5 border border-white/10 animate-pulse"
+            style={{ transform: 'perspective(900px) rotateY(-28deg)' }}
+          />
+        ))}
+      </div>
+      <p className="text-xs font-mono tracking-[0.2em] text-faint">LOADING ARCHIVE DRAWER...</p>
+    </div>
   );
 }

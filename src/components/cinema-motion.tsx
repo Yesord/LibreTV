@@ -1,21 +1,19 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
 
 /**
- * NolenTV — 3D Private Cinema Auditorium Motion Engine (Locked 60 FPS)
+ * NolenTV — 3D Projector Booth & Archive Studio Motion Engine (Locked 60 FPS)
  *
  * Architecture:
- *  1. 3D Cinema Lobby Double-Door Opening Sequence (true CSS 3D rotateY doors + synchronized WebGL dolly-in)
- *  2. Real-Time 3D WebGL Auditorium Shader:
- *     - Analytic 3D perspective cinema tunnel (curved acoustic ribs, warm champagne-gold aisle floor guides,
- *       wall sconces, subtle terraced theater seating silhouettes, breathing front silver screen)
- *     - Volumetric projector cone (Tyndall beam from upper projection booth with organic 24fps shimmer)
- *     - Smooth mouse-driven 3D head-look (yaw/pitch), scroll depth dolly, and dual dark/light theme interpolation
- *  3. 3D Perspective Floating Dust Motes (WebGL gl.POINTS bokeh sprites illuminated inside the projector beam)
- *  4. 2nd-Order Damped Spring 3D Poster Lightboxes + Specular Glare + Scroll-Aware Entrance
- *  5. Custom Cinema Aperture Cursor Lens, Magnetic Controls & Razor-Thin Film-Reel Progress Filament
+ *  1. Real-Time 3D WebGL Projector Booth & Silver Screen Studio:
+ *     - Analytic 3D perspective screening hall (acoustic ribs, champagne-gold aisle guides,
+ *       wall sconces, subtle terraced seating silhouettes, breathing front silver screen)
+ *     - Volumetric projector cone (Tyndall beam from upper projection booth with 24fps shimmer)
+ *     - Smooth mouse-driven 3D head-look (yaw/pitch), scroll depth dolly, dual dark/light themes
+ *  2. 3D Perspective Floating Dust Motes (WebGL gl.POINTS bokeh sprites illuminated inside the projector beam)
+ *  3. 2nd-Order Damped Spring 3D Poster/Case Cards + Specular Glare
+ *  4. Custom Cinema Aperture Cursor Lens, Magnetic Controls & Razor-Thin Film-Reel Progress Filament
  */
 
 const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
@@ -51,123 +49,13 @@ interface MagneticItem {
   active: boolean;
 }
 
-// Shared intro dolly target so WebGL camera smoothly pushes forward into the screening hall as the 3D doors swing open
-let introDollyTarget = 1;
-
 export function CinemaMotion() {
-  const pathname = usePathname();
-  const isHome = pathname === '/';
-  const [showIntro, setShowIntro] = useState(isHome);
-  const [leaving, setLeaving] = useState(false);
-
   // --------------------------------------------------------------------------
-  // MODULE 1: 3D Cinema Velvet Double-Door Opening Sequence (Homepage fresh load)
+  // Persistent 60 FPS 3D Projector Booth + Spatial UI Engine
+  // (Homepage opens straight into the 3D Disc/Film Drawer; /watch runs the 3D Projector Insertion!)
   // --------------------------------------------------------------------------
   useEffect(() => {
-    if (!showIntro) {
-      introDollyTarget = 1;
-      return;
-    }
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced || pathname !== '/') {
-      introDollyTarget = 1;
-      document.body.classList.remove('cinema-preloading');
-      setShowIntro(false);
-      return;
-    }
-
-    introDollyTarget = 0;
-    document.body.classList.add('cinema-preloading');
-
-    const curtain = document.getElementById('cinema-preloader');
-    const bar = curtain?.querySelector<HTMLElement>('.cinema-pre-bar');
-    const meta = curtain?.querySelector<HTMLElement>('.cinema-pre-meta');
-    const timecode = curtain?.querySelector<HTMLElement>('.cinema-pre-timecode');
-
-    const start = performance.now();
-    const duration = 1380;
-    let dismissed = false;
-    let rafId = 0;
-    let doneTimer: ReturnType<typeof setTimeout> | undefined;
-    let removeTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const dismiss = () => {
-      if (dismissed) return;
-      dismissed = true;
-      cancelAnimationFrame(rafId);
-      if (doneTimer) clearTimeout(doneTimer);
-      window.removeEventListener('keydown', onKey);
-
-      if (bar) bar.style.transform = 'scaleX(1)';
-      if (meta) meta.textContent = '100%';
-      if (timecode) timecode.textContent = '00:00:01:24';
-
-      // Trigger 3D doors swinging open + WebGL camera dollying into the theater!
-      introDollyTarget = 1;
-      setLeaving(true);
-      document.body.classList.remove('cinema-preloading');
-
-      removeTimer = setTimeout(() => {
-        setShowIntro(false);
-      }, 1150);
-    };
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === 'Escape' || e.key === 'Enter') {
-        dismiss();
-      }
-    };
-
-    curtain?.addEventListener('pointerdown', dismiss, { once: true });
-    window.addEventListener('keydown', onKey);
-
-    const step = (now: number) => {
-      if (dismissed) return;
-      const t = clamp((now - start) / duration, 0, 1);
-      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-      if (bar) bar.style.transform = `scaleX(${eased.toFixed(4)})`;
-      if (meta) {
-        const pct = Math.round(eased * 100);
-        meta.textContent = `${pct < 10 ? '0' : ''}${pct}%`;
-      }
-      if (timecode) {
-        const totalFrames = Math.round(eased * 48);
-        const sec = Math.floor(totalFrames / 24);
-        const frm = totalFrames % 24;
-        timecode.textContent = `00:00:0${sec}:${frm < 10 ? '0' : ''}${frm}`;
-      }
-
-      if (t < 1) {
-        rafId = requestAnimationFrame(step);
-      } else {
-        doneTimer = setTimeout(dismiss, 180);
-      }
-    };
-
-    rafId = requestAnimationFrame(step);
-    const failsafe = setTimeout(dismiss, 2600);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      clearTimeout(failsafe);
-      if (doneTimer) clearTimeout(doneTimer);
-      if (removeTimer) clearTimeout(removeTimer);
-      window.removeEventListener('keydown', onKey);
-      document.body.classList.remove('cinema-preloading');
-      introDollyTarget = 1;
-    };
-  }, [showIntro, pathname]);
-
-  // --------------------------------------------------------------------------
-  // MODULE 2..6: Persistent 60 FPS 3D Cinema Auditorium + Spatial UI Engine
-  // --------------------------------------------------------------------------
-  useEffect(() => {
+    const introDollyTarget = 1;
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
@@ -187,7 +75,7 @@ export function CinemaMotion() {
       normMouseY: 0.45,
       camYaw: 0,
       camPitch: 0,
-      introDolly: introDollyTarget,
+      introDolly: 0.25,
       pointerMoved: false,
       pointerDown: false,
       hidden: document.hidden,
@@ -684,7 +572,7 @@ export function CinemaMotion() {
       const el = e.target as HTMLElement | null;
       const isNative = Boolean(el?.closest('.art-video-player, video, iframe'));
       const isText = Boolean(el?.closest('input, textarea, select, [contenteditable="true"]'));
-      const isCard = Boolean(el?.closest('.card'));
+      const isCard = Boolean(el?.closest('.card, .disc-jewel-slot, .disc-shelf-card, .unbox-lid, .unbox-pull-tab'));
       const isInteractive = Boolean(el?.closest('a, button, label, [role="button"]'));
 
       setCursorCls('cinema-cursor-native', isNative);
@@ -1060,101 +948,5 @@ export function CinemaMotion() {
     };
   }, []);
 
-  if (!showIntro) return null;
-
-  return (
-    <div id="cinema-preloader" className={leaving ? 'is-leaving' : undefined} aria-hidden="true">
-      {/* 3D Velvet Cinema Auditorium Doors (swing open in true perspective!) */}
-      <div className="cinema-doors-3d">
-        <div className="cinema-door cinema-door-left">
-          <div className="cinema-door-panel" />
-          <div className="cinema-door-trim" />
-          <div className="cinema-door-handle" />
-        </div>
-        <div className="cinema-door cinema-door-right">
-          <div className="cinema-door-panel" />
-          <div className="cinema-door-trim" />
-          <div className="cinema-door-handle" />
-        </div>
-      </div>
-
-      {/* Projector Light Leaking Through the Door Seam */}
-      <div className="cinema-door-seam-glow" />
-      <div className="cinema-pre-backdrop" />
-      <div className="cinema-pre-flare" />
-
-      {/* Cinema Viewfinder Registration Frame & SMPTE HUD */}
-      <div className="cinema-pre-frame">
-        <span className="cinema-corner tl" />
-        <span className="cinema-corner tr" />
-        <span className="cinema-corner bl" />
-        <span className="cinema-corner br" />
-        <div className="cinema-pre-hud-top">
-          <span className="cinema-rec-dot" />
-          <span>SCREEN 01 · IMAX 2.39:1 · 24FPS</span>
-        </div>
-        <div className="cinema-pre-hud-bottom">
-          <span className="cinema-pre-timecode">00:00:00:00</span>
-          <span className="cinema-pre-skip">CLICK OR SPACE TO ENTER</span>
-        </div>
-      </div>
-
-      {/* Floating 3D Cinema Crest & Split-Letter Wordmark */}
-      <div className="cinema-pre-stage">
-        <div className="cinema-aperture-wrap">
-          <svg className="cinema-aperture-svg" viewBox="0 0 120 120" fill="none">
-            <defs>
-              <linearGradient id="cinemaRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#22d3ee" />
-                <stop offset="48%" stopColor="#fbbf24" />
-                <stop offset="100%" stopColor="#fb7185" />
-              </linearGradient>
-            </defs>
-            <circle
-              className="cinema-ring-outer"
-              cx="60"
-              cy="60"
-              r="52"
-              stroke="url(#cinemaRingGrad)"
-              strokeWidth="1.5"
-              strokeDasharray="327"
-              strokeDashoffset="327"
-            />
-            <circle
-              className="cinema-ring-ticks"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke="rgba(251, 191, 36, 0.32)"
-              strokeWidth="1"
-              strokeDasharray="2 7"
-            />
-            <path
-              className="cinema-ring-cam"
-              d="M71 55.2L80.1 50.65A2 2 0 0183 52.44v15.12a2 2 0 01-2.9 1.79L71 64.8M43 72h22a4 4 0 004-4V52a4 4 0 00-4-4H43a4 4 0 00-4 4v16a4 4 0 004 4z"
-              stroke="url(#cinemaRingGrad)"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-        <div className="cinema-pre-eyebrow">NOW ENTERING · PRIVATE SCREENING HALL</div>
-        <div className="cinema-pre-wordmark">
-          {'NOLENTV'.split('').map((ch, idx) => (
-            <span key={idx} style={{ '--ci': idx } as CSSProperties}>
-              {ch}
-            </span>
-          ))}
-        </div>
-        <div className="cinema-pre-tagline">步入光影 · 自由观影</div>
-        <div className="cinema-pre-progress-wrap">
-          <div className="cinema-pre-track">
-            <div className="cinema-pre-bar" />
-          </div>
-          <div className="cinema-pre-meta">00%</div>
-        </div>
-      </div>
-    </div>
-  );
+  return null;
 }

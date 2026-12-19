@@ -74,7 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const setup = (event as CustomEvent).detail === 'setup';
         setSetupRequired(setup);
         setVerified(false);
-        setModalOpen(true);
+        // 仅在 /admin 管理后台触发自动弹窗，前台放映与播放页面完全免授权
+        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+          setModalOpen(true);
+        }
       }),
     []
   );
@@ -194,8 +197,8 @@ function LoginModal({
           </>
         ) : (
           <>
-            <h2 className="text-lg font-semibold brand-gradient mb-1">访问验证</h2>
-            <p className="text-sm text-muted mb-4">需要密码可以联系站长QQ：2691004662</p>
+            <h2 className="text-lg font-semibold brand-gradient mb-1">放映室后台验证</h2>
+            <p className="text-sm text-muted mb-4">片源管理需管理员授权，需要密码可联系站长 QQ：2691004662</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();

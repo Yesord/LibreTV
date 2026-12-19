@@ -1,6 +1,6 @@
 'use client';
 
-import type { SearchResponse, SearchStreamEvent, SourceSearchOutcome, VideoDetail, DoubanResponse, BangumiCalendarResponse, AuthStatusResponse, SourceConfig, SearchResultItem, LivePlaylistResponse, LiveEpgResponse, SourceListPayload, QualityProbeItem, QualityProbeResult } from './types';
+import type { SearchResponse, SearchStreamEvent, SourceSearchOutcome, VideoDetail, DoubanResponse, BangumiCalendarResponse, AuthStatusResponse, SourceConfig, SearchResultItem, LivePlaylistResponse, LiveEpgResponse, SourceListPayload, QualityProbeItem, QualityProbeResult, AdminConfigResponse, SiteConfig } from './types';
 
 /**
  * 客户端 API 封装。401 时触发全局事件打开登录框，
@@ -116,6 +116,19 @@ export const api = {
     }),
 
   logout: () => request<{ success: boolean }>('/api/auth', { method: 'DELETE' }),
+
+  /** 管理员后台：读取/保存/重置全站片源配置（需管理员登录） */
+  adminGetConfig: () => request<AdminConfigResponse>('/api/admin/config'),
+
+  adminSaveConfig: (config: Omit<SiteConfig, 'updatedAt'> & { updatedAt?: number }) =>
+    request<AdminConfigResponse>('/api/admin/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    }),
+
+  adminResetConfig: () =>
+    request<AdminConfigResponse>('/api/admin/config', { method: 'DELETE' }),
 
   /**
    * 聚合搜索。传入 onSource 时走 /api/search?stream=1 的 NDJSON 流：

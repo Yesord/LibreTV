@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { guardRequest } from '@/lib/api-guard';
 import { cmsRequestHeaders, filterAdultResults, filterRelevantResults, normalizeTitle, parseSearchList } from '@/lib/cms-parser';
 import { fetchUpstream, getCache, setCache } from '@/lib/fetch-utils';
+import { loadSiteConfig } from '@/lib/site-config';
 import { checkUpstreamAllowed } from '@/lib/ssrf';
 import type { SearchResponse, SearchStreamEvent, SourceConfig, SourceSearchOutcome } from '@/lib/types';
 
@@ -189,9 +189,6 @@ function aggregateOutcomes(outcomes: SourceSearchOutcome[], wd: string, filterAd
  *   最终推送聚合后的 done 事件并写入短缓存。
  */
 export async function POST(req: Request) {
-  const guarded = guardRequest(req);
-  if (guarded) return guarded;
-
   let body: SearchBody;
   try {
     body = (await req.json()) as SearchBody;
@@ -203,10 +200,17 @@ export async function POST(req: Request) {
   if (!wd || wd.length > 100) {
     return NextResponse.json({ error: '搜索关键词无效' }, { status: 400 });
   }
-  if (!Array.isArray(body.sources) || body.sources.length === 0) {
-    return NextResponse.json({ error: '请至少选择一个点播源' }, { status: 400 });
+  let inputSources = Array.isArray(body.sources) ? body.sources : [];
+  if (inputSources.length === 0) {
+    const { config } = await loadSiteConfig();
+    inputSources = config.sources
+      .filter((s) => s.enabled)
+      .map((s) => ({ key: s.key, name: s.name, url: s.url, detail: s.detail, isAdult: s.isAdult }));
   }
-  const sources = body.sources.slice(0, 50);
+  if (inputSources.length === 0) {
+    return NextResponse.json({ error: '当前未配置可用点播源，请前往后台管理启用' }, { status: 400 });
+  }
+  const sources = inputSources.slice(0, 50);
   const filterAdult = body.filterAdult !== false;
 
   const cacheKey = searchCacheKey(wd, sources, filterAdult);

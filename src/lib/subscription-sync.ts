@@ -211,6 +211,24 @@ export async function applyEnvPresets(
   status: AuthStatusResponse,
   options?: { verified?: boolean }
 ): Promise<void> {
+  if (status.adminManaged) {
+    const vodList = Array.isArray(status.defaultSources) ? status.defaultSources : [];
+    const liveList = Array.isArray(status.defaultLiveSources) ? status.defaultLiveSources : [];
+    useAppStore.setState((prev) => ({
+      envSources: vodList,
+      selectedKeys: vodList.map((s) => s.key),
+      liveEnvSources: liveList,
+      liveSelectedUrls: liveList.map((s) => s.url),
+      recommendSource: status.defaultRecommendSource ?? prev.recommendSource,
+      imageProxyMode: status.defaultImageMode ?? prev.imageProxyMode,
+      yellowFilter:
+        typeof status.defaultYellowFilter === 'boolean'
+          ? status.defaultYellowFilter
+          : prev.yellowFilter,
+    }));
+    return;
+  }
+
   if (Array.isArray(status.defaultSources)) {
     useAppStore.getState().setEnvSources(status.defaultSources);
   }

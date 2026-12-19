@@ -10,6 +10,31 @@ export interface SourceConfig {
   isAdult?: boolean;
 }
 
+/** 后端管理的点播片源（含启用开关） */
+export interface ManagedSource extends SourceConfig {
+  enabled: boolean;
+}
+
+/** 后端管理的直播源（含启用开关） */
+export interface ManagedLiveSource extends LiveSourceConfig {
+  enabled: boolean;
+}
+
+/** 服务端持久化的全站片源与放映室策略配置 */
+export interface SiteConfig {
+  sources: ManagedSource[];
+  liveSources: ManagedLiveSource[];
+  recommendSource: 'douban' | 'bangumi' | 'hot-list';
+  imageProxyMode: 'direct' | 'proxy';
+  yellowFilter: boolean;
+  updatedAt: number;
+}
+
+export interface AdminConfigResponse {
+  config: SiteConfig;
+  storage: 'vercel-blob' | 'local' | 'env';
+}
+
 export interface SearchResultItem {
   sourceKey: string;
   sourceName: string;
@@ -140,6 +165,10 @@ export interface AuthStatusResponse {
   defaultRecommendSource: 'douban' | 'bangumi' | 'hot-list' | null;
   /** 部署者通过 DEFAULT_IMAGE_MODE 环境变量指定的封面图加载方式默认值（未配置时为 null） */
   defaultImageMode: 'direct' | 'proxy' | null;
+  /** 后台管理的全局成人内容过滤策略 */
+  defaultYellowFilter?: boolean;
+  /** 标识当前站点由 /admin 后端统一托管片源，播放端免授权直接生效 */
+  adminManaged?: boolean;
 }
 
 // —— 直播 / IPTV ——
