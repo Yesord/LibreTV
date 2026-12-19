@@ -43,25 +43,25 @@ const CABINET_DRAWER_SLOTS: Array<{
   centerY: string;
 }> = [
   {
-    top: '46.1%',
-    height: '10.9%',
-    clipPath: 'inset(46.1% 6.2% 43.0% 76.5%)',
-    origin: '85.15% 51.55%',
-    centerY: '51.55%',
+    top: '46.40%',
+    height: '9.80%',
+    clipPath: 'inset(46.40% 6.60% 43.80% 77.05%)',
+    origin: '85.22% 51.30%',
+    centerY: '51.30%',
   },
   {
-    top: '57.2%',
-    height: '10.9%',
-    clipPath: 'inset(57.2% 6.2% 31.9% 76.5%)',
-    origin: '85.15% 62.65%',
-    centerY: '62.65%',
+    top: '57.82%',
+    height: '9.75%',
+    clipPath: 'inset(57.82% 6.60% 32.43% 77.05%)',
+    origin: '85.22% 62.70%',
+    centerY: '62.70%',
   },
   {
-    top: '68.4%',
-    height: '11.0%',
-    clipPath: 'inset(68.4% 6.2% 20.6% 76.5%)',
-    origin: '85.15% 73.9%',
-    centerY: '73.9%',
+    top: '69.20%',
+    height: '9.75%',
+    clipPath: 'inset(69.20% 6.60% 21.05% 77.05%)',
+    origin: '85.22% 74.08%',
+    centerY: '74.08%',
   },
 ];
 
@@ -146,6 +146,9 @@ export function PainterlyCinemaRoom({
   });
 
   const [seqPhase, setSeqPhase] = useState<SequencePhase>(station === 'disc' ? 'disc' : 'idle');
+  const seqPhaseRef = useRef<SequencePhase>(seqPhase);
+  seqPhaseRef.current = seqPhase;
+  const prevStationRef = useRef<RoomStage>(station);
   const [pullingDrawerIdx, setPullingDrawerIdx] = useState<number | null>(null);
   const [microBurst, setMicroBurst] = useState(false);
 
@@ -184,21 +187,24 @@ export function PainterlyCinemaRoom({
     };
   }, [clearSequenceTimers]);
 
-  // 响应外部 station 变更（如 ?s= 检索直达 disc、或点击左上角返回 room）
+  // 响应外部 station 真正变化（避免点击抽屉刚设 seqPhase='pull' 时被 station='room' 误重置回 'idle'）
   useEffect(() => {
+    if (prevStationRef.current === station) return;
+    prevStationRef.current = station;
+
     if (station === 'room') {
       clearSequenceTimers();
       setSeqPhase('idle');
       setPullingDrawerIdx(null);
       setHoveredDrawer(null);
       setMicroBurst(false);
-    } else if (station === 'disc' && seqPhase === 'idle') {
+    } else if (station === 'disc' && seqPhaseRef.current === 'idle') {
       setSeqPhase('disc');
       setMicroBurst(true);
       if (microBurstTimerRef.current) clearTimeout(microBurstTimerRef.current);
       microBurstTimerRef.current = setTimeout(() => setMicroBurst(false), 240);
     }
-  }, [station, seqPhase, clearSequenceTimers]);
+  }, [station, clearSequenceTimers]);
 
   // 安全索引
   const safeDrawerIdx = drawers.length > 0 ? clamp(activeDrawer, 0, drawers.length - 1) : 0;
@@ -221,10 +227,10 @@ export function PainterlyCinemaRoom({
   const safeCaseIdx = drawerItems.length > 0 ? clamp(caseIndex, 0, drawerItems.length - 1) : 0;
   const activeCaseItem = drawerItems[safeCaseIdx];
 
-  // 启动 4 拍连续过场：拉抽屉 (0–400ms) → 推进抽屉 (400–900ms) → 光学爆炸 (900–1200ms) → 纯黑 DISC™ (1200ms+)
+  // 启动 4 拍连续过场：拉抽屉 (0–360ms) → 实木抽屉滑出并冲入内腔 (360–1120ms) → 光学爆炸 (1120–1440ms) → 纯黑 DISC™ (1440ms+)
   const launchDrawerSequence = useCallback(
     (drawerIdx: number) => {
-      if (seqPhase !== 'idle' || drawers.length === 0) return;
+      if (seqPhaseRef.current !== 'idle' || drawers.length === 0) return;
       const targetIdx = clamp(drawerIdx, 0, drawers.length - 1);
       onDrawerChange(targetIdx);
       setCaseIndex(0);
@@ -243,20 +249,20 @@ export function PainterlyCinemaRoom({
 
       const tFocus = setTimeout(() => {
         setSeqPhase('focus');
-      }, 400);
+      }, 360);
 
       const tExplode = setTimeout(() => {
         setSeqPhase('explode');
-      }, 900);
+      }, 1120);
 
       const tDisc = setTimeout(() => {
         setSeqPhase('disc');
         onStationChange('disc');
-      }, 1200);
+      }, 1440);
 
       seqTimersRef.current = [tFocus, tExplode, tDisc];
     },
-    [seqPhase, drawers.length, onDrawerChange, reducedMotion, clearSequenceTimers, onStationChange]
+    [drawers.length, onDrawerChange, reducedMotion, clearSequenceTimers, onStationChange]
   );
 
   // 切换抽屉分类时，若已在纯黑 DISC™ 舞台则触发轻快 220ms 爆散归位
@@ -267,13 +273,13 @@ export function PainterlyCinemaRoom({
       setCaseIndex(0);
       triggerTuneFlash();
 
-      if (seqPhase === 'disc' && !reducedMotion) {
+      if (seqPhaseRef.current === 'disc' && !reducedMotion) {
         setMicroBurst(true);
         if (microBurstTimerRef.current) clearTimeout(microBurstTimerRef.current);
         microBurstTimerRef.current = setTimeout(() => setMicroBurst(false), 220);
       }
     }
-  }, [activeDrawer, seqPhase, reducedMotion, triggerTuneFlash]);
+  }, [activeDrawer, reducedMotion, triggerTuneFlash]);
 
   useEffect(() => {
     const syncOrientation = () => {
@@ -573,18 +579,18 @@ export function PainterlyCinemaRoom({
   const sceneACameraStyle: CSSProperties =
     seqPhase === 'pull'
       ? {
-          transformOrigin: `85.15% ${pullingSlot.centerY}`,
-          transform: 'perspective(1400px) translate3d(0, 0, 0) scale(1.62)',
+          transformOrigin: `85.22% ${pullingSlot.centerY}`,
+          transform: 'perspective(1400px) translate3d(0, 0, 0) scale(1.85)',
           opacity: 1,
-          transition: 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease',
+          transition: 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease',
         }
       : seqPhase === 'focus' || seqPhase === 'explode' || seqPhase === 'disc'
         ? {
-            transformOrigin: `85.15% ${pullingSlot.centerY}`,
-            transform: 'perspective(1400px) translate3d(0, 0, 0) scale(2.05)',
+            transformOrigin: `85.22% ${pullingSlot.centerY}`,
+            transform: 'perspective(1400px) translate3d(0, 0, 0) scale(2.15)',
             opacity: 0,
             pointerEvents: 'none',
-            transition: 'transform 0.36s ease, opacity 0.24s ease',
+            transition: 'transform 0.32s ease, opacity 0.22s ease',
           }
         : {
             transformOrigin: '50% 50%',
@@ -767,28 +773,21 @@ export function PainterlyCinemaRoom({
               const isPulling = seqPhase === 'pull' && pullingDrawerIdx === idx;
               return (
                 <div key={drawer.id} className="contents">
-                  {/* 抽屉拉出后暴露出的深邃暗腔 */}
+                  {/* 抽屉拉出后暴露出的深邃暗腔（仅点击拉开时显现） */}
                   <div
-                    className={cn(
-                      'painterly-drawer-recess',
-                      (isHovered || isPulling) && 'is-visible'
-                    )}
+                    className={cn('painterly-drawer-recess', isPulling && 'is-visible')}
                     style={{
-                      left: '76.5%',
+                      left: '77.05%',
                       top: slot.top,
-                      width: '17.3%',
+                      width: '16.35%',
                       height: slot.height,
                     }}
                     aria-hidden="true"
                   />
 
-                  {/* 裁剪自原图的真实胡桃木抽屉面板，悬停微推、点击大幅滑出 */}
+                  {/* 裁剪自原图内缝的胡桃木抽屉面板（仅点击拉开时垂直向前滑出） */}
                   <div
-                    className={cn(
-                      'painterly-drawer-slice-wrap',
-                      isHovered && 'is-hovered',
-                      isPulling && 'is-pulling'
-                    )}
+                    className={cn('painterly-drawer-slice-wrap', isPulling && 'is-pulling')}
                     style={{
                       clipPath: slot.clipPath,
                       transformOrigin: slot.origin,
@@ -803,14 +802,14 @@ export function PainterlyCinemaRoom({
                     />
                   </div>
 
-                  {/* 透明交互热区 */}
+                  {/* 透明交互热区（悬停仅显现柔和暖光，无硬边框与切片位移） */}
                   <button
                     type="button"
                     className={cn('painterly-cabinet-drawer', isHovered && 'is-hovered')}
                     style={{
-                      left: '76.5%',
+                      left: '77.05%',
                       top: slot.top,
-                      width: '17.3%',
+                      width: '16.35%',
                       height: slot.height,
                     }}
                     aria-label={drawer.title}

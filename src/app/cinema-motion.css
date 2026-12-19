@@ -2650,16 +2650,16 @@ html:not(.dark) .admin-panel-card {
   background: #fde68a;
 }
 
-/* Real Cropped Walnut Drawer Pull-Out Slice & Dark Cabinet Recess */
+/* Real Inner-Seam Walnut Drawer Pull-Out Slice & Dark Cabinet Recess */
 .painterly-drawer-recess {
   position: absolute;
   border-radius: 2px;
-  background: linear-gradient(180deg, #060403 0%, #0d0805 65%, #160d07 100%);
-  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(180deg, #050302 0%, #0b0704 65%, #130b06 100%);
+  box-shadow: inset 0 10px 20px rgba(0, 0, 0, 0.96);
   opacity: 0;
   pointer-events: none;
   z-index: 5;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.14s ease;
 }
 
 .painterly-drawer-recess.is-visible {
@@ -2671,45 +2671,44 @@ html:not(.dark) .admin-panel-card {
   inset: 0;
   pointer-events: none;
   z-index: 6;
-  will-change: transform, filter;
+  opacity: 0;
+  will-change: transform, filter, opacity;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.3s ease;
-}
-
-.painterly-drawer-slice-wrap.is-hovered {
-  transform: translate3d(-0.35%, 0.45%, 0) scale(1.045);
-  filter: drop-shadow(-4px 8px 12px rgba(0, 0, 0, 0.78)) brightness(1.08);
-  z-index: 8;
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.08s ease;
 }
 
 .painterly-drawer-slice-wrap.is-pulling {
-  transform: translate3d(-1.8%, 2.4%, 0) scale(1.22);
-  filter: drop-shadow(-10px 18px 22px rgba(0, 0, 0, 0.92)) brightness(1.14);
-  transition:
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.35s ease;
+  opacity: 1;
+  transform: translate3d(0, 1.35%, 0) scale(1.09);
+  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.92)) brightness(1.08);
   z-index: 9;
 }
 
 .painterly-cabinet-drawer {
   position: absolute;
-  border-radius: 3px;
-  border: 1px solid rgba(251, 210, 136, 0);
+  border-radius: 4px;
+  border: none;
   background: transparent;
   cursor: pointer;
   z-index: 10;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  outline: none;
+  transition: background 0.28s ease;
 }
 
 .painterly-cabinet-drawer.is-hovered,
 .painterly-cabinet-drawer:focus-visible {
-  border-color: rgba(253, 224, 152, 0.42);
-  box-shadow: 0 0 22px -6px rgba(245, 186, 92, 0.44);
+  background: radial-gradient(
+    ellipse 68% 76% at 50% 52%,
+    rgba(255, 224, 152, 0.24) 0%,
+    rgba(245, 186, 92, 0.08) 54%,
+    transparent 82%
+  );
+  box-shadow: none;
 }
 
-/* Beat 2: Open Walnut Drawer Dive & Cavity Charge */
+/* Beat 2: Open Walnut Drawer Slide-Out, Brief Beat & Cavity Dive */
 .painterly-focus-layer {
   position: fixed;
   inset: 0;
@@ -2722,24 +2721,24 @@ html:not(.dark) .admin-panel-card {
 
 .painterly-focus-layer.is-focusing {
   opacity: 1;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.18s ease;
 }
 
 .painterly-focus-layer.is-exploding {
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.32s ease;
 }
 
 .painterly-focus-camera {
   position: absolute;
   inset: 0;
   transform-origin: 50% 44%;
-  transform: scale(0.95);
+  transform: translate3d(0, -18%, 0) scale(0.84);
   will-change: transform, opacity, filter;
 }
 
 .painterly-focus-layer.is-focusing .painterly-focus-camera {
-  animation: painterlyDrawerDive 0.5s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: painterlyDrawerDive 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .painterly-focus-layer.is-exploding .painterly-focus-camera {
@@ -2747,14 +2746,16 @@ html:not(.dark) .admin-panel-card {
 }
 
 @keyframes painterlyDrawerDive {
-  0% { transform: scale(0.95); filter: brightness(1); }
-  75% { transform: scale(1.75); filter: brightness(1.18); }
-  100% { transform: scale(2.05); filter: brightness(1.38); }
+  0% { transform: translate3d(0, -18%, 0) scale(0.84); opacity: 0.25; filter: brightness(0.92); }
+  24% { opacity: 1; }
+  46% { transform: translate3d(0, 0%, 0) scale(1.02); opacity: 1; filter: brightness(1.04); }
+  56% { transform: translate3d(0, 0%, 0) scale(1.05); filter: brightness(1.1); }
+  100% { transform: translate3d(0, 2%, 0) scale(2.18); filter: brightness(1.42); }
 }
 
 @keyframes painterlyDrawerDisintegrate {
-  0% { transform: scale(2.05); opacity: 1; filter: blur(0px) brightness(1.35); }
-  100% { transform: scale(3.6); opacity: 0; filter: blur(12px) brightness(2); }
+  0% { transform: translate3d(0, 2%, 0) scale(2.18); opacity: 1; filter: blur(0px) brightness(1.4); }
+  100% { transform: translate3d(0, 2%, 0) scale(3.7); opacity: 0; filter: blur(12px) brightness(2); }
 }
 
 .painterly-focus-pack {
@@ -2777,19 +2778,21 @@ html:not(.dark) .admin-panel-card {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 236, 178, 0.72) 0%,
-    rgba(245, 184, 92, 0.36) 36%,
-    rgba(103, 232, 249, 0.26) 58%,
+    rgba(255, 236, 178, 0.78) 0%,
+    rgba(245, 184, 92, 0.4) 36%,
+    rgba(103, 232, 249, 0.28) 58%,
     transparent 76%
   );
   filter: blur(22px);
   opacity: 0;
-  animation: painterlyCavityCharge 0.52s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: painterlyCavityCharge 0.74s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes painterlyCavityCharge {
-  0% { opacity: 0.1; transform: scale(0.35); }
-  100% { opacity: 1; transform: scale(1.45); }
+  0% { opacity: 0; transform: scale(0.3); }
+  45% { opacity: 0.28; transform: scale(0.65); }
+  72% { opacity: 0.85; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1.52); }
 }
 
 .painterly-focus-disc {
