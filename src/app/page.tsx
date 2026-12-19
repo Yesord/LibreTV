@@ -18,7 +18,7 @@ import { useToast } from '@/components/toast';
 import { api } from '@/lib/client-api';
 import { isInDisabledSubscription, isSourceDisabled, resolveSource, useAppStore } from '@/lib/store';
 import type { DoubanItem } from '@/lib/types';
-import { cn, validateSourceUrl } from '@/lib/utils';
+import { validateSourceUrl } from '@/lib/utils';
 
 function mapDoubanToCases(items: DoubanItem[], prefix: string, tagLabel: string): ArchiveCaseItem[] {
   return items.slice(0, 12).map((item, idx) => ({
@@ -282,8 +282,8 @@ function ProjectionRoomPage() {
         isModalOpen={isModalOpen}
       />
 
-      {/* 左上角极简标识 +（碟片舞台下的）返回按钮与精简分类条 */}
-      <div className="fixed top-4 left-4 right-48 z-30 flex flex-wrap items-center gap-1.5 pointer-events-none">
+      {/* 左上角极简控制（零多余导航栏文字） */}
+      <div className="fixed top-4 left-4 z-30 flex items-center gap-1.5 pointer-events-none">
         {station === 'disc' && (
           <button
             type="button"
@@ -293,37 +293,6 @@ function ProjectionRoomPage() {
           >
             ←
           </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setStation('room')}
-          className="room-hud-pill pointer-events-auto flex items-center gap-2"
-          aria-label="返回复古书房"
-        >
-          <span className="cinema-screen-dot" />
-          <span className="font-bold tracking-wider brand-gradient text-xs sm:text-sm">NOLENTV</span>
-        </button>
-
-        {station === 'disc' && (
-          <nav
-            className="pointer-events-auto hidden md:flex items-center gap-1 ml-1"
-            aria-label="片库分类"
-          >
-            {drawers.map((d, idx) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => setActiveDrawer(idx)}
-                className={cn(
-                  'disc-cat-btn',
-                  activeDrawer === idx && 'is-active'
-                )}
-              >
-                {d.title}
-              </button>
-            ))}
-          </nav>
         )}
 
         {urlQuery && (
@@ -341,25 +310,6 @@ function ProjectionRoomPage() {
           </button>
         )}
       </div>
-
-      {/* 移动端碟片舞台精简分类条 */}
-      {station === 'disc' && (
-        <div className="fixed top-14 left-4 right-4 z-30 flex md:hidden items-center gap-1 overflow-x-auto scrollbar-none pointer-events-auto pb-1">
-          {drawers.map((d, idx) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setActiveDrawer(idx)}
-              className={cn(
-                'disc-cat-btn shrink-0',
-                activeDrawer === idx && 'is-active'
-              )}
-            >
-              {d.title}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* 右上角极简图标 */}
       <div className="fixed top-4 right-4 z-30 flex items-center gap-1.5">

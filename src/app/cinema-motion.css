@@ -2708,7 +2708,7 @@ html:not(.dark) .admin-panel-card {
   box-shadow: none;
 }
 
-/* Beat 2: Open Walnut Drawer Slide-Out, Brief Beat & Cavity Dive */
+/* Beat 2: Open Walnut Drawer Filled Wall-to-Wall with Sideways Crystal Disc Cases (rAF-driven) */
 .painterly-focus-layer {
   position: fixed;
   inset: 0;
@@ -2717,97 +2717,100 @@ html:not(.dark) .admin-panel-card {
   z-index: 18;
   pointer-events: none;
   opacity: 0;
-}
-
-.painterly-focus-layer.is-focusing {
-  opacity: 1;
-  transition: opacity 0.18s ease;
-}
-
-.painterly-focus-layer.is-exploding {
-  opacity: 0;
-  transition: opacity 0.32s ease;
+  will-change: opacity;
 }
 
 .painterly-focus-camera {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 44%;
-  transform: translate3d(0, -18%, 0) scale(0.84);
-  will-change: transform, opacity, filter;
-}
-
-.painterly-focus-layer.is-focusing .painterly-focus-camera {
-  animation: painterlyDrawerDive 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.painterly-focus-layer.is-exploding .painterly-focus-camera {
-  animation: painterlyDrawerDisintegrate 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes painterlyDrawerDive {
-  0% { transform: translate3d(0, -18%, 0) scale(0.84); opacity: 0.25; filter: brightness(0.92); }
-  24% { opacity: 1; }
-  46% { transform: translate3d(0, 0%, 0) scale(1.02); opacity: 1; filter: brightness(1.04); }
-  56% { transform: translate3d(0, 0%, 0) scale(1.05); filter: brightness(1.1); }
-  100% { transform: translate3d(0, 2%, 0) scale(2.18); filter: brightness(1.42); }
-}
-
-@keyframes painterlyDrawerDisintegrate {
-  0% { transform: translate3d(0, 2%, 0) scale(2.18); opacity: 1; filter: blur(0px) brightness(1.4); }
-  100% { transform: translate3d(0, 2%, 0) scale(3.7); opacity: 0; filter: blur(12px) brightness(2); }
+  transform-origin: 50% 42%;
+  transform: translate3d(0, -15%, 0) scale(0.86);
+  will-change: transform;
 }
 
 .painterly-focus-pack {
   position: absolute;
-  top: 16%;
-  left: 16%;
-  right: 16%;
-  height: 48%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  perspective: 1100px;
+  inset: 0;
+  perspective: 1180px;
+  perspective-origin: 50% 34%;
+  clip-path: polygon(22.2% 17%, 77.2% 17%, 89.6% 58.2%, 10.2% 58.2%);
+  overflow: hidden;
   z-index: 10;
+}
+
+.drawer-side-case {
+  position: absolute;
+  width: clamp(58px, 6.2vw, 94px);
+  height: clamp(128px, 14.5vw, 224px);
+  display: flex;
+  transform-style: preserve-3d;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 248, 228, 0.34);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(22, 18, 16, 0.72) 55%,
+    rgba(8, 6, 5, 0.92) 100%
+  );
+  box-shadow:
+    -6px 10px 20px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+}
+
+.drawer-side-spine {
+  width: 24%;
+  height: 100%;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.28);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.28), rgba(20, 16, 14, 0.65));
+}
+
+.drawer-side-body {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(160deg, #27201a 0%, #0d0a08 100%);
+}
+
+.drawer-side-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.78;
+  filter: contrast(1.06) brightness(0.88);
 }
 
 .painterly-cavity-charge {
   position: absolute;
-  width: 56%;
-  height: 82%;
+  left: 50%;
+  top: 40%;
+  width: 48%;
+  height: 58%;
+  margin-left: -24%;
+  margin-top: -20%;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 236, 178, 0.78) 0%,
-    rgba(245, 184, 92, 0.4) 36%,
+    rgba(255, 240, 196, 0.85) 0%,
+    rgba(245, 192, 102, 0.44) 36%,
     rgba(103, 232, 249, 0.28) 58%,
     transparent 76%
   );
-  filter: blur(22px);
   opacity: 0;
-  animation: painterlyCavityCharge 0.74s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes painterlyCavityCharge {
-  0% { opacity: 0; transform: scale(0.3); }
-  45% { opacity: 0.28; transform: scale(0.65); }
-  72% { opacity: 0.85; transform: scale(1.18); }
-  100% { opacity: 1; transform: scale(1.52); }
-}
-
-.painterly-focus-disc {
-  position: absolute;
-  width: clamp(110px, 13vw, 176px);
-  height: clamp(110px, 13vw, 176px);
-  transform-style: preserve-3d;
-}
-
-.painterly-focus-disc-blank {
-  width: 100%;
-  height: 100%;
-  border-radius: 8px;
-  border: 1.5px solid rgba(255, 240, 204, 0.4);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(15, 23, 42, 0.65));
+  transform: scale(0.4);
+  will-change: transform, opacity;
+  z-index: 80;
+  pointer-events: none;
 }
 
 /* Real walnut front wall + brass cup pull occlusion layer */
@@ -2824,7 +2827,7 @@ html:not(.dark) .admin-panel-card {
   z-index: 16;
 }
 
-/* Beat 3: Sudden Radial Optical Explosion */
+/* Beat 3: rAF-Driven GPU Optical Burst (Zero Main-Thread Blur) */
 .painterly-explosion-layer {
   position: fixed;
   inset: 0;
@@ -2834,49 +2837,43 @@ html:not(.dark) .admin-panel-card {
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  --burst-p: 0;
 }
 
 .explosion-flash {
   position: absolute;
-  width: 34vmax;
-  height: 34vmax;
+  width: 32vmax;
+  height: 32vmax;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(253, 230, 138, 0.82) 28%,
-    rgba(103, 232, 249, 0.38) 54%,
-    transparent 76%
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(253, 230, 138, 0.78) 28%,
+    rgba(103, 232, 249, 0.34) 56%,
+    transparent 78%
   );
-  animation: explosionFlashBurst 0.42s cubic-bezier(0.12, 0.9, 0.24, 1) forwards;
-}
-
-@keyframes explosionFlashBurst {
-  0% { opacity: 0.98; transform: scale(0.15); }
-  35% { opacity: 0.9; transform: scale(1.1); }
-  100% { opacity: 0; transform: scale(2.8); }
+  opacity: 0;
+  transform: scale(0.2);
+  will-change: transform, opacity;
 }
 
 .explosion-ring {
   position: absolute;
-  width: 26vmax;
-  height: 26vmax;
+  width: 24vmax;
+  height: 24vmax;
   border-radius: 50%;
-  border: 2.5px solid rgba(255, 240, 200, 0.92);
-  box-shadow: 0 0 28px rgba(253, 230, 138, 0.65);
-  animation: explosionRingExpand 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border: 2px solid rgba(255, 240, 200, 0.9);
+  box-shadow: 0 0 24px rgba(253, 230, 138, 0.55);
+  opacity: 0;
+  transform: scale(0.12);
+  will-change: transform, opacity;
 }
 
 .explosion-ring-2 {
   border-width: 1.5px;
   border-color: rgba(103, 232, 249, 0.85);
-  box-shadow: 0 0 24px rgba(103, 232, 249, 0.55);
-  animation-delay: 65ms;
-}
-
-@keyframes explosionRingExpand {
-  0% { opacity: 0.95; transform: scale(0.08); }
-  100% { opacity: 0; transform: scale(4.4); }
+  box-shadow: 0 0 20px rgba(103, 232, 249, 0.48);
 }
 
 .explosion-shard {
@@ -2888,27 +2885,14 @@ html:not(.dark) .admin-panel-card {
   border-radius: 999px;
   background: linear-gradient(90deg, transparent 0%, var(--shard-color, #fff) 45%, #fff 100%);
   transform-origin: 0% 50%;
-  transform: rotate(var(--shard-angle, 0deg)) translateX(4px) scaleX(0.3);
-  opacity: 0;
-  animation: explosionShardShoot 0.48s cubic-bezier(0.1, 0.9, 0.25, 1) var(--shard-delay, 0ms) forwards;
+  transform: rotate(var(--shard-angle, 0deg))
+    translateX(calc(var(--burst-p, 0) * 56vmax))
+    scaleX(calc(0.3 + var(--burst-p, 0) * 1.1));
+  opacity: clamp(0, calc((1 - var(--burst-p, 0)) * 1.35), 1);
+  will-change: transform, opacity;
 }
 
-@keyframes explosionShardShoot {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--shard-angle, 0deg)) translateX(0) scaleX(0.25);
-  }
-  18% {
-    opacity: 1;
-    transform: rotate(var(--shard-angle, 0deg)) translateX(8vmax) scaleX(1.35);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--shard-angle, 0deg)) translateX(55vmax) scaleX(0.45);
-  }
-}
-
-/* Beat 4: Pure Black DISC™ Obsidian Stage */
+/* Beat 4: Pure Black `#000` Diagonal DISC™ Ribbon Stage */
 .disc-void-stage {
   position: fixed;
   inset: 0;
@@ -2918,7 +2902,7 @@ html:not(.dark) .admin-panel-card {
   flex-direction: column;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.26s ease;
+  transition: opacity 0.28s ease;
 }
 
 .disc-void-stage.is-active {
@@ -2926,74 +2910,11 @@ html:not(.dark) .admin-panel-card {
   pointer-events: auto;
 }
 
-.disc-void-stage.is-exploding {
-  pointer-events: none;
-}
-
-.disc-cat-btn {
-  padding: 0.34rem 0.72rem;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(203, 213, 225, 0.65);
-  background: transparent;
-  border: 1px solid transparent;
-  white-space: nowrap;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.disc-cat-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.disc-cat-btn.is-active {
-  color: #fef3c7;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(253, 230, 138, 0.42);
-}
-
-.disc-void-view-toggle {
-  position: fixed;
-  top: 16px;
-  right: 196px;
-  z-index: 32;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(14, 14, 16, 0.84);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.disc-void-toggle-btn {
-  padding: 4px 11px;
-  border-radius: 9999px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: rgba(212, 212, 216, 0.72);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.disc-void-toggle-btn:hover {
-  color: #ffffff;
-}
-
-.disc-void-toggle-btn.is-active {
-  background: #ffffff;
-  color: #000000;
-  font-weight: 700;
-}
-
 .disc-void-wave-area {
   position: relative;
   flex: 1;
   width: 100%;
-  perspective: 1700px;
+  perspective: 1850px;
   perspective-origin: 50% 48%;
   display: flex;
   align-items: center;
@@ -3002,11 +2923,14 @@ html:not(.dark) .admin-panel-card {
   user-select: none;
   cursor: grab;
   overflow: hidden;
-  padding-top: 56px;
 }
 
 .disc-void-wave-area.is-dragging {
   cursor: grabbing;
+}
+
+.disc-void-stage .disc-ruler-tick:not(.is-active) .disc-ruler-label {
+  opacity: 0;
 }
 
 .disc-void-bottom {
@@ -3014,39 +2938,22 @@ html:not(.dark) .admin-panel-card {
   z-index: 24;
   width: min(1240px, 100%);
   margin: 0 auto;
-  padding: 0 24px 26px;
+  padding: 0 28px 26px;
 }
 
 .disc-void-footer {
-  margin-top: 0.9rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 0.7rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.disc-void-shelf {
-  position: relative;
-  flex: 1;
-  overflow-y: auto;
-  padding: 96px 24px 48px;
-}
-
 @media (max-width: 767px) {
-  .disc-void-view-toggle {
-    top: 98px;
-    right: 16px;
-  }
-
   .disc-void-bottom {
     padding: 0 16px 20px;
-  }
-
-  .disc-void-shelf {
-    padding: 138px 16px 36px;
   }
 }
 
