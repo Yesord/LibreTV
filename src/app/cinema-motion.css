@@ -1,17 +1,27 @@
 /* ==========================================================================
-   NolenTV (Next.js 15) — Obsidian Cinema Atelier Motion & Visual System
+   NolenTV (Next.js 15) — 3D Private Cinema Auditorium Visual & Motion System
    Locked 60 FPS on Safari & Chrome · Dual Dark/Light Theme Native
+   - True CSS 3D Velvet Double-Door Entrance (rotateY portals + seam light leak)
+   - Negative z-index WebGL 3D Auditorium (never overrides fixed modals/toasts!)
+   - 3D Head-Tracked Cinema Marquee & Floating Glass Search Console
+   - 2nd-Order Spring 3D Collectible Poster Lightboxes + Specular Glare
+   - IMAX Silver-Screen Ambient Backlight Stage for /watch & /live
    ========================================================================== */
 
 :root {
   --cinema-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --cinema-ease-inout: cubic-bezier(0.76, 0, 0.24, 1);
   --cinema-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --cinema-gradient: linear-gradient(120deg, #22d3ee 0%, #818cf8 48%, #fb7185 100%);
+  --cinema-gold: #fbbf24;
+  --cinema-cyan: #22d3ee;
+  --cinema-rose: #fb7185;
+  --cinema-gradient: linear-gradient(120deg, #22d3ee 0%, #fbbf24 46%, #fb7185 100%);
+  --cam-rx: 0deg;
+  --cam-ry: 0deg;
 }
 
 /* --------------------------------------------------------------------------
-   1. Seamless Dual-Theme Canvas Atmosphere
+   1. Seamless Dual-Theme 3D Auditorium Backdrop (z-index: -1, zero modal conflicts)
    -------------------------------------------------------------------------- */
 html {
   scroll-behavior: smooth;
@@ -20,7 +30,7 @@ html {
 }
 
 html.dark {
-  background-color: #07090f;
+  background-color: #05070c;
 }
 
 body {
@@ -28,15 +38,15 @@ body {
 }
 
 .dark body {
-  background: #07090f !important;
+  background: #05070c !important;
   background-image:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(34, 211, 238, 0.10), transparent 62%),
-    radial-gradient(ellipse 65% 50% at 88% 18%, rgba(251, 113, 133, 0.07), transparent 60%),
-    linear-gradient(180deg, #07090f 0%, #0b101b 55%, #07090f 100%) !important;
+    radial-gradient(ellipse 75% 50% at 50% -5%, rgba(34, 211, 238, 0.12), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 50% 100%, rgba(251, 191, 36, 0.08), transparent 60%),
+    linear-gradient(180deg, #05070c 0%, #090e19 55%, #05070c 100%) !important;
 }
 
-/* Once WebGL canvas paints at z-index: -1, make body transparent so the shader shines behind
-   all normal-flow content AND fixed modals/drawers/toasts without ever overriding body > div */
+/* Once WebGL 3D Auditorium renders frame 1 at z-index: -1, make body transparent
+   so the 3D screening hall shines behind every page & modal with zero fixed-element bugs */
 html.cinema-webgl-ready body {
   background: transparent !important;
   background-image: none !important;
@@ -51,7 +61,7 @@ html.cinema-webgl-ready body {
   pointer-events: none;
   display: block;
   opacity: 0;
-  transition: opacity 0.85s var(--cinema-ease-out);
+  transition: opacity 0.9s var(--cinema-ease-out), filter 0.8s ease;
   transform: translateZ(0);
 }
 
@@ -59,8 +69,13 @@ html.cinema-webgl-ready body {
   opacity: 1;
 }
 
+/* Softly dim auditorium lights when a movie is actively playing on /watch or /live */
+html.cinema-playing #cinema-webgl-canvas.is-ready {
+  filter: brightness(0.45);
+}
+
 /* --------------------------------------------------------------------------
-   2. Razor-Thin Luminous Scroll Progress Filament
+   2. Razor-Thin Film-Reel Progress Filament
    -------------------------------------------------------------------------- */
 #cinema-scroll-progress {
   position: fixed;
@@ -73,12 +88,12 @@ html.cinema-webgl-ready body {
   transform-origin: left center;
   transform: scaleX(0);
   background: var(--cinema-gradient);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
   will-change: transform;
 }
 
 /* --------------------------------------------------------------------------
-   3. Signature Cinema Aperture & Split-Shutter Entrance Animation
+   3. 3D Velvet Double-Door Cinema Walk-In Opening Sequence
    -------------------------------------------------------------------------- */
 body.cinema-preloading {
   overflow: hidden;
@@ -97,38 +112,146 @@ body.cinema-preloading {
   cursor: pointer;
 }
 
-.cinema-shutter {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 50.5%;
-  z-index: 1;
-  will-change: transform;
-  transition: transform 0.84s cubic-bezier(0.77, 0, 0.175, 1) 0.14s;
-}
-
-.cinema-shutter-top {
-  top: 0;
-  border-bottom: 1px solid rgba(103, 232, 249, 0.18);
-  background: linear-gradient(180deg, #04060a 0%, #080c16 100%);
-}
-
-.cinema-shutter-bottom {
-  bottom: 0;
-  border-top: 1px solid rgba(251, 113, 133, 0.15);
-  background: linear-gradient(0deg, #04060a 0%, #080c16 100%);
-}
-
 #cinema-preloader.is-leaving {
   pointer-events: none;
 }
 
-#cinema-preloader.is-leaving .cinema-shutter-top {
-  transform: translate3d(0, -104%, 0);
+/* True 3D perspective stage for the double theater doors */
+.cinema-doors-3d {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  perspective: 1450px;
+  perspective-origin: 50% 50%;
+  display: flex;
+  pointer-events: none;
 }
 
-#cinema-preloader.is-leaving .cinema-shutter-bottom {
-  transform: translate3d(0, 104%, 0);
+.cinema-door {
+  position: relative;
+  width: 50.2%;
+  height: 100%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(circle at 50% 45%, #111626 0%, #070a12 62%, #04050a 100%);
+  transition:
+    transform 1.02s var(--cinema-ease-inout) 0.14s,
+    opacity 0.45s ease 0.72s;
+}
+
+.cinema-door-left {
+  transform-origin: left center;
+  box-shadow: inset -18px 0 42px rgba(0, 0, 0, 0.8);
+}
+
+.cinema-door-right {
+  transform-origin: right center;
+  box-shadow: inset 18px 0 42px rgba(0, 0, 0, 0.8);
+}
+
+/* Recessed architectural cinema door molding */
+.cinema-door-panel {
+  position: absolute;
+  inset: 8vh 6%;
+  border: 1px solid rgba(251, 191, 36, 0.11);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.025);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.025), transparent 55%, rgba(0, 0, 0, 0.35));
+}
+
+/* Brushed champagne-brass vertical seam edge trim */
+.cinema-door-trim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    transparent 6%,
+    rgba(251, 191, 36, 0.38) 32%,
+    rgba(125, 211, 252, 0.55) 50%,
+    rgba(251, 191, 36, 0.38) 68%,
+    transparent 94%
+  );
+}
+
+.cinema-door-left .cinema-door-trim { right: 0; }
+.cinema-door-right .cinema-door-trim { left: 0; }
+
+/* Sculpted vertical brass cinema pull handles near door center */
+.cinema-door-handle {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 112px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #926d27 0%, #fde68a 45%, #d97706 78%, #6b4e16 100%);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.32);
+  opacity: 0.72;
+}
+
+.cinema-door-left .cinema-door-handle { right: 26px; }
+.cinema-door-right .cinema-door-handle { left: 26px; }
+
+/* True 3D swing INWARD into the dark auditorium as user steps through the doors! */
+#cinema-preloader.is-leaving .cinema-door-left {
+  transform: rotateY(84deg);
+  opacity: 0;
+}
+
+#cinema-preloader.is-leaving .cinema-door-right {
+  transform: rotateY(-84deg);
+  opacity: 0;
+}
+
+/* Warm-gold & cyan cinema light leaking vertically through the door seam */
+.cinema-door-seam-glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 4%,
+    rgba(251, 191, 36, 0.65) 28%,
+    rgba(255, 255, 255, 0.96) 50%,
+    rgba(34, 211, 238, 0.75) 72%,
+    transparent 96%
+  );
+  box-shadow:
+    0 0 26px 4px rgba(251, 191, 36, 0.38),
+    0 0 70px 14px rgba(34, 211, 238, 0.24);
+  transform: scaleY(0.15);
+  opacity: 0;
+  animation: cinemaSeamIgnite 0.95s var(--cinema-ease-out) 0.05s forwards;
+  transition: transform 0.55s var(--cinema-ease-out), opacity 0.48s ease;
+}
+
+@keyframes cinemaSeamIgnite {
+  0% { transform: scaleY(0.1); opacity: 0; }
+  60% { transform: scaleY(1); opacity: 0.9; }
+  100% { transform: scaleY(1); opacity: 0.72; }
+}
+
+#cinema-preloader.is-leaving .cinema-door-seam-glow {
+  transform: scaleX(34) scaleY(1.1);
+  opacity: 0 !important;
 }
 
 .cinema-pre-backdrop {
@@ -138,8 +261,8 @@ body.cinema-preloading {
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 48%,
-    rgba(34, 211, 238, 0.15) 0%,
-    rgba(99, 102, 241, 0.09) 28%,
+    rgba(251, 191, 36, 0.13) 0%,
+    rgba(34, 211, 238, 0.10) 26%,
     rgba(251, 113, 133, 0.05) 48%,
     transparent 68%
   );
@@ -154,7 +277,7 @@ body.cinema-preloading {
 
 @keyframes cinemaPreGlow {
   from { opacity: 0; transform: scale(0.76); }
-  to { opacity: 1; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1.06); }
 }
 
 .cinema-pre-flare {
@@ -168,33 +291,34 @@ body.cinema-preloading {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(34, 211, 238, 0.25) 18%,
-    rgba(125, 211, 252, 0.95) 46%,
+    rgba(34, 211, 238, 0.28) 18%,
+    rgba(253, 230, 138, 0.95) 46%,
     rgba(255, 255, 255, 1) 50%,
     rgba(251, 113, 133, 0.95) 54%,
-    rgba(251, 113, 133, 0.25) 82%,
+    rgba(251, 113, 133, 0.24) 82%,
     transparent 100%
   );
   box-shadow:
-    0 0 22px 2px rgba(34, 211, 238, 0.48),
-    0 0 46px 4px rgba(251, 113, 133, 0.26);
+    0 0 24px 2px rgba(251, 191, 36, 0.42),
+    0 0 48px 4px rgba(34, 211, 238, 0.28);
   transform: scaleX(0);
   opacity: 0;
-  animation: cinemaFlareSweep 0.95s var(--cinema-ease-out) 0.05s forwards;
-  transition: opacity 0.36s ease, transform 0.55s var(--cinema-ease-out);
+  animation: cinemaFlareSweep 0.95s var(--cinema-ease-out) 0.08s forwards;
+  transition: opacity 0.35s ease, transform 0.55s var(--cinema-ease-out);
 }
 
 @keyframes cinemaFlareSweep {
   0% { transform: scaleX(0); opacity: 0; }
-  35% { transform: scaleX(1); opacity: 0.95; }
-  100% { transform: scaleX(0.92); opacity: 0.22; }
+  36% { transform: scaleX(1); opacity: 0.92; }
+  100% { transform: scaleX(0.88); opacity: 0.24; }
 }
 
 #cinema-preloader.is-leaving .cinema-pre-flare {
   opacity: 0 !important;
-  transform: scaleX(1.35) !important;
+  transform: scaleX(1.4) !important;
 }
 
+/* Viewfinder registration corners & SMPTE HUD */
 .cinema-pre-frame {
   position: absolute;
   inset: clamp(18px, 3.2vw, 38px);
@@ -205,14 +329,14 @@ body.cinema-preloading {
 
 #cinema-preloader.is-leaving .cinema-pre-frame {
   opacity: 0;
-  transform: scale(1.03);
+  transform: scale(1.06);
 }
 
 .cinema-corner {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  border-color: rgba(226, 238, 255, 0.28);
+  width: 18px;
+  height: 18px;
+  border-color: rgba(253, 230, 138, 0.34);
   border-style: solid;
   opacity: 0;
   animation: cinemaCornerIn 0.55s var(--cinema-ease-out) 0.14s forwards;
@@ -231,14 +355,14 @@ body.cinema-preloading {
 .cinema-pre-hud-top,
 .cinema-pre-hud-bottom {
   position: absolute;
-  left: 24px;
-  right: 24px;
+  left: 26px;
+  right: 26px;
   display: flex;
   align-items: center;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-size: 10px;
   letter-spacing: 0.24em;
-  color: rgba(148, 163, 184, 0.62);
+  color: rgba(203, 213, 225, 0.66);
   font-variant-numeric: tabular-nums;
   opacity: 0;
   animation: cinemaFadeIn 0.5s var(--cinema-ease-out) 0.18s forwards;
@@ -251,8 +375,8 @@ body.cinema-preloading {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fb7185;
-  box-shadow: 0 0 10px rgba(251, 113, 133, 0.85);
+  background: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
   animation: cinemaRecPulse 1s ease-in-out infinite;
 }
 
@@ -261,10 +385,9 @@ body.cinema-preloading {
   50% { opacity: 0.35; transform: scale(0.8); }
 }
 
-.cinema-pre-skip {
-  color: rgba(148, 163, 184, 0.44);
-}
+.cinema-pre-skip { color: rgba(203, 213, 225, 0.45); }
 
+/* Floating 3D Cinema Crest & Kinetic Title */
 .cinema-pre-stage {
   position: relative;
   z-index: 5;
@@ -274,19 +397,19 @@ body.cinema-preloading {
   gap: 0.85rem;
   padding: 0 1.5rem;
   will-change: transform, opacity;
-  transition: opacity 0.38s var(--cinema-ease-out), transform 0.52s var(--cinema-ease-out);
+  transition: opacity 0.36s var(--cinema-ease-out), transform 0.54s var(--cinema-ease-out);
 }
 
 #cinema-preloader.is-leaving .cinema-pre-stage {
   opacity: 0;
-  transform: translate3d(0, -10px, 0) scale(1.06);
+  transform: perspective(900px) translate3d(0, -8px, 80px) scale(1.08);
 }
 
 .cinema-aperture-wrap {
-  width: 82px;
-  height: 82px;
+  width: 84px;
+  height: 84px;
   margin-bottom: 0.2rem;
-  filter: drop-shadow(0 0 22px rgba(34, 211, 238, 0.34));
+  filter: drop-shadow(0 0 24px rgba(251, 191, 36, 0.32));
 }
 
 .cinema-aperture-svg { width: 100%; height: 100%; }
@@ -321,7 +444,7 @@ body.cinema-preloading {
   letter-spacing: 0.38em;
   text-indent: 0.38em;
   text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.68);
+  color: rgba(253, 230, 138, 0.72);
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   animation: cinemaWordRise 0.52s var(--cinema-ease-out) 0.16s forwards;
@@ -331,7 +454,7 @@ body.cinema-preloading {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(1.85rem, 4.4vw, 3.1rem);
+  font-size: clamp(1.95rem, 4.6vw, 3.25rem);
   font-weight: 800;
   letter-spacing: 0.34em;
   text-indent: 0.34em;
@@ -343,18 +466,18 @@ body.cinema-preloading {
 }
 
 @keyframes cinemaTrackingSettle {
-  from { letter-spacing: 0.52em; text-indent: 0.52em; }
+  from { letter-spacing: 0.54em; text-indent: 0.54em; }
   to { letter-spacing: 0.34em; text-indent: 0.34em; }
 }
 
 .cinema-pre-wordmark span {
   display: inline-block;
-  background: linear-gradient(125deg, #ffffff 10%, #7dd3fc 46%, #c4b5fd 70%, #fda4af 95%);
+  background: linear-gradient(125deg, #ffffff 8%, #7dd3fc 38%, #fde68a 66%, #fda4af 95%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  transform: translate3d(0, 120%, 0) rotateX(28deg);
+  transform: translate3d(0, 120%, 0) rotateX(32deg);
   opacity: 0;
   animation:
     cinemaLetterRise 0.62s var(--cinema-ease-out) calc(0.18s + var(--ci, 0) * 52ms) forwards,
@@ -366,10 +489,10 @@ body.cinema-preloading {
 }
 
 .cinema-pre-tagline {
-  font-size: 0.82rem;
-  letter-spacing: 0.34em;
-  text-indent: 0.34em;
-  color: rgba(203, 213, 225, 0.72);
+  font-size: 0.84rem;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  color: rgba(226, 232, 240, 0.78);
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   animation: cinemaWordRise 0.55s var(--cinema-ease-out) 0.52s forwards;
@@ -387,7 +510,7 @@ body.cinema-preloading {
 .cinema-pre-track {
   width: min(220px, 52vw);
   height: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   position: relative;
   overflow: hidden;
@@ -397,7 +520,7 @@ body.cinema-preloading {
   position: absolute;
   inset: 0;
   background: var(--cinema-gradient);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.78);
   transform-origin: left center;
   transform: scaleX(0);
   will-change: transform;
@@ -408,7 +531,7 @@ body.cinema-preloading {
   font-size: 11px;
   letter-spacing: 0.18em;
   font-variant-numeric: tabular-nums;
-  color: rgba(226, 238, 255, 0.72);
+  color: rgba(253, 230, 138, 0.8);
   min-width: 34px;
   text-align: right;
 }
@@ -418,7 +541,8 @@ body.cinema-preloading {
 }
 
 @media (max-width: 640px) {
-  .cinema-pre-skip { display: none; }
+  .cinema-pre-skip,
+  .cinema-door-handle { display: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -471,8 +595,8 @@ body.cinema-preloading {
 }
 
 .dark .cinema-cursor-dot {
-  background: #ffffff;
-  box-shadow: 0 0 8px rgba(34, 211, 238, 0.78);
+  background: #fffbeb;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
 }
 
 .cinema-cursor-ring {
@@ -493,7 +617,7 @@ body.cinema-preloading {
 }
 
 .dark .cinema-cursor-ring {
-  border-color: rgba(255, 255, 255, 0.54);
+  border-color: rgba(253, 230, 138, 0.46);
   background: rgba(255, 255, 255, 0.02);
 }
 
@@ -501,19 +625,19 @@ body.cinema-preloading {
 .cinema-cursor-visible .cinema-cursor-ring { opacity: 1; }
 
 .cinema-cursor-hover .cinema-cursor-ring {
-  border-color: rgba(34, 211, 238, 0.85);
+  border-color: rgba(34, 211, 238, 0.88);
   background: rgba(34, 211, 238, 0.07);
-  box-shadow: 0 0 16px rgba(34, 211, 238, 0.22);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
 }
 
 .cinema-cursor-card .cinema-cursor-ring {
-  border-color: rgba(251, 113, 133, 0.88);
-  background: rgba(251, 113, 133, 0.07);
-  box-shadow: 0 0 18px rgba(251, 113, 133, 0.24);
+  border-color: rgba(251, 191, 36, 0.92);
+  background: rgba(251, 191, 36, 0.08);
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.28);
 }
 
 .cinema-cursor-down .cinema-cursor-ring {
-  border-color: rgba(251, 191, 36, 0.92);
+  border-color: rgba(251, 113, 133, 0.95);
 }
 
 .cinema-cursor-text .cinema-cursor-dot,
@@ -532,7 +656,7 @@ body.cinema-preloading {
   margin-left: -7px;
   margin-top: -7px;
   border-radius: 50%;
-  border: 1px solid rgba(56, 189, 248, 0.72);
+  border: 1px solid rgba(253, 230, 138, 0.78);
   pointer-events: none;
   z-index: 99998;
   will-change: transform, opacity;
@@ -540,33 +664,82 @@ body.cinema-preloading {
 }
 
 @keyframes cinemaHaloExpand {
-  0% { transform: translate3d(var(--hx), var(--hy), 0) scale(0.65); opacity: 0.75; }
-  100% { transform: translate3d(var(--hx), var(--hy), 0) scale(3.9); opacity: 0; }
+  0% { transform: translate3d(var(--hx), var(--hy), 0) scale(0.65); opacity: 0.78; }
+  100% { transform: translate3d(var(--hx), var(--hy), 0) scale(4.0); opacity: 0; }
 }
 
 /* --------------------------------------------------------------------------
-   5. Choreographed Hero Entrance, Shimmering Brand & Luminous Search Capsule
+   5. 3D Cinema Marquee Hero, Screen 01 Status Pill & Floating Glass Console
    -------------------------------------------------------------------------- */
+/* Use backwards fill-mode so transform returns to none after entrance — zero fixed modal traps! */
 .cinema-page-enter {
-  animation: cinemaCameraPullBack 0.88s var(--cinema-ease-out) backwards;
+  animation: cinemaHallApproach 0.96s var(--cinema-ease-out) backwards;
 }
 
-@keyframes cinemaCameraPullBack {
-  from { opacity: 0; transform: scale(1.028); }
-  to { opacity: 1; transform: none; }
+@keyframes cinemaHallApproach {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translate3d(0, 18px, -64px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .cinema-hero-stage {
-  animation: cinemaHeroRise 0.78s var(--cinema-ease-out) var(--hero-delay, 0ms) backwards;
+  animation: cinemaHeroRise 0.82s var(--cinema-ease-out) var(--hero-delay, 0ms) backwards;
 }
 
 @keyframes cinemaHeroRise {
-  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.985); }
+  from { opacity: 0; transform: perspective(1000px) translate3d(0, 24px, -30px) rotateX(6deg); }
   to { opacity: 1; transform: none; }
 }
 
+/* Subtle 3D head-tracked marquee tilt synced to WebGL cinema camera */
+.cinema-marquee-3d {
+  transform: perspective(1100px) rotateX(var(--cam-rx, 0deg)) rotateY(var(--cam-ry, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cinema-screen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.28rem 0.85rem;
+  border-radius: 9999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  border: 1px solid rgba(251, 191, 36, 0.26);
+  background: rgba(10, 14, 24, 0.62);
+  color: rgba(253, 230, 138, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 10px 24px -10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+html:not(.dark) .cinema-screen-badge {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(37, 99, 235, 0.22);
+  color: #1e3a8a;
+}
+
+.cinema-screen-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+  animation: cinemaRecPulse 1.8s ease-in-out infinite;
+}
+
 .brand-gradient {
-  background: linear-gradient(115deg, #22d3ee 0%, #818cf8 38%, #fb7185 72%, #22d3ee 100%) !important;
+  background: linear-gradient(115deg, #67e8f9 0%, #fde68a 38%, #fda4af 72%, #67e8f9 100%) !important;
   background-size: 220% auto !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -574,23 +747,35 @@ body.cinema-preloading {
   animation: cinemaTextShimmer 8s linear infinite;
 }
 
+html:not(.dark) .brand-gradient {
+  background: linear-gradient(115deg, #0284c7 0%, #6366f1 46%, #e11d48 85%, #0284c7 100%) !important;
+  background-size: 220% auto !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
 @keyframes cinemaTextShimmer {
   0% { background-position: 0% center; }
   100% { background-position: 220% center; }
 }
 
+.cinema-brand-title-3d {
+  filter: drop-shadow(0 8px 26px rgba(34, 211, 238, 0.22)) drop-shadow(0 2px 10px rgba(251, 191, 36, 0.16));
+}
+
 .cinema-brand-icon {
-  color: #22d3ee;
-  filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.42));
+  color: #fde68a;
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.48));
   transition: transform 0.55s var(--cinema-ease-spring), filter 0.35s ease;
 }
 
 .cinema-brand-wrap:hover .cinema-brand-icon {
-  transform: scale(1.1) rotate(-5deg);
-  filter: drop-shadow(0 0 20px rgba(251, 113, 133, 0.55));
+  transform: scale(1.12) rotate(-6deg);
+  filter: drop-shadow(0 0 22px rgba(34, 211, 238, 0.6));
 }
 
-/* Orbiting luminous aura around home search bar */
+/* 3D Suspended Glass Search Console with Orbiting Cinema Aura */
 @property --cinema-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -599,8 +784,15 @@ body.cinema-preloading {
 
 .cinema-search-shell {
   position: relative;
-  border-radius: 0.85rem;
-  transition: transform 0.4s var(--cinema-ease-out), box-shadow 0.4s var(--cinema-ease-out);
+  border-radius: 0.9rem;
+  box-shadow:
+    0 24px 54px -20px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: transform 0.42s var(--cinema-ease-out), box-shadow 0.42s var(--cinema-ease-out);
+}
+
+html:not(.dark) .cinema-search-shell {
+  box-shadow: 0 16px 36px -18px rgba(15, 23, 42, 0.18);
 }
 
 .cinema-search-shell::before {
@@ -611,10 +803,10 @@ body.cinema-preloading {
   background: conic-gradient(
     from var(--cinema-angle, 0deg),
     transparent 0deg,
-    rgba(34, 211, 238, 0.85) 65deg,
-    rgba(129, 140, 248, 0.85) 140deg,
-    rgba(251, 113, 133, 0.85) 210deg,
-    transparent 275deg
+    rgba(34, 211, 238, 0.88) 65deg,
+    rgba(251, 191, 36, 0.92) 140deg,
+    rgba(251, 113, 133, 0.88) 215deg,
+    transparent 285deg
   );
   opacity: 0;
   transition: opacity 0.42s var(--cinema-ease-out);
@@ -626,15 +818,15 @@ body.cinema-preloading {
 .cinema-search-shell::after {
   content: '';
   position: absolute;
-  inset: -10px;
-  border-radius: 1.35rem;
+  inset: -12px;
+  border-radius: 1.45rem;
   background: radial-gradient(
     ellipse at center,
-    rgba(34, 211, 238, 0.18) 0%,
-    rgba(251, 113, 133, 0.10) 45%,
-    transparent 75%
+    rgba(251, 191, 36, 0.16) 0%,
+    rgba(34, 211, 238, 0.14) 45%,
+    transparent 76%
   );
-  filter: blur(18px);
+  filter: blur(20px);
   opacity: 0;
   z-index: -1;
   pointer-events: none;
@@ -647,14 +839,13 @@ body.cinema-preloading {
 }
 
 .cinema-search-shell:focus-within:not(.is-dropdown-open) {
-  transform: translate3d(0, -1.5px, 0);
+  transform: perspective(900px) translate3d(0, -3px, 10px);
 }
 
 .cinema-search-shell:focus-within::after {
   opacity: 1;
 }
 
-/* Keep seamless straight bottom seam when search history dropdown is open */
 .cinema-search-shell.is-dropdown-open::before {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -665,56 +856,67 @@ body.cinema-preloading {
   z-index: 1;
 }
 
+.dark .cinema-search-shell > form > div {
+  background: rgba(11, 16, 28, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
 @keyframes cinemaOrbit {
   to { --cinema-angle: 360deg; }
 }
 
 /* --------------------------------------------------------------------------
-   6. 2nd-Order Spring 3D Cards + Specular Rim Spotlight (Dual Theme)
+   6. 2nd-Order Spring 3D Collectible Cinema Lightbox Posters (.card)
    -------------------------------------------------------------------------- */
 .card {
   position: relative;
-  border-radius: 0.9rem !important;
+  border-radius: 0.95rem !important;
   transform-style: preserve-3d;
   transform-origin: center center;
   transition:
     border-color 0.32s var(--cinema-ease-out),
-    box-shadow 0.38s var(--cinema-ease-out),
+    box-shadow 0.42s var(--cinema-ease-out),
     background-color 0.3s ease !important;
 }
 
 .dark .card {
-  background: linear-gradient(160deg, rgba(16, 22, 36, 0.86) 0%, rgba(11, 15, 25, 0.92) 100%) !important;
-  border-color: rgba(255, 255, 255, 0.085) !important;
+  background: linear-gradient(165deg, rgba(16, 22, 36, 0.82) 0%, rgba(9, 13, 22, 0.90) 100%) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, 0.095) !important;
   box-shadow:
-    0 14px 32px -18px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 18px 38px -18px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 
 .card:hover {
-  transform: none !important;
-  border-color: rgba(34, 211, 238, 0.44) !important;
+  border-color: rgba(251, 191, 36, 0.46) !important;
 }
 
 .dark .card:hover {
   box-shadow:
-    0 24px 46px -18px rgba(0, 0, 0, 0.88),
-    0 0 26px -8px rgba(34, 211, 238, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    0 28px 54px -18px rgba(0, 0, 0, 0.92),
+    0 0 32px -10px rgba(251, 191, 36, 0.26),
+    0 0 22px -10px rgba(34, 211, 238, 0.24),
+    inset 0 1px 0 rgba(253, 230, 138, 0.26) !important;
 }
 
 html:not(.dark) .card {
-  background: rgba(255, 255, 255, 0.86) !important;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 10px 26px -16px rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px -16px rgba(15, 23, 42, 0.18);
 }
 
 html:not(.dark) .card:hover {
+  border-color: rgba(37, 99, 235, 0.4) !important;
   box-shadow:
-    0 20px 38px -16px rgba(15, 23, 42, 0.22),
-    0 0 20px -8px rgba(37, 99, 235, 0.24) !important;
+    0 24px 44px -16px rgba(15, 23, 42, 0.24),
+    0 0 22px -8px rgba(37, 99, 235, 0.24) !important;
 }
 
+/* Cinema Projector Specular Glare Gliding Across the Glass Lightbox Face */
 .card::after {
   content: '';
   position: absolute;
@@ -724,9 +926,9 @@ html:not(.dark) .card:hover {
   z-index: 20;
   opacity: var(--spot-o, 0);
   background: radial-gradient(
-    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(103, 232, 249, 0.22) 0%,
-    rgba(251, 113, 133, 0.09) 38%,
+    280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(253, 230, 138, 0.22) 0%,
+    rgba(103, 232, 249, 0.14) 36%,
     transparent 70%
   );
   transition: opacity 0.35s ease;
@@ -734,57 +936,70 @@ html:not(.dark) .card:hover {
 
 .card.is-spring-active {
   will-change: transform;
-  transition: border-color 0.32s var(--cinema-ease-out), box-shadow 0.38s var(--cinema-ease-out) !important;
+  transition: border-color 0.32s var(--cinema-ease-out), box-shadow 0.42s var(--cinema-ease-out) !important;
 }
 
 .card img {
-  transition: transform 0.7s var(--cinema-ease-out), filter 0.42s ease;
+  transition: transform 0.72s var(--cinema-ease-out), filter 0.42s ease;
 }
 
 .card:hover img {
-  transform: scale(1.07);
-  filter: brightness(1.05) contrast(1.03);
+  transform: scale(1.08);
+  filter: brightness(1.06) contrast(1.04);
 }
 
-/* Staggered perspective card entrance */
+/* Staggered 3D Z-Depth Poster Entrance */
 .cinema-reveal-card {
   opacity: 0;
-  transform: perspective(900px) translate3d(0, 24px, 0) rotateX(5deg) scale(0.96);
+  transform: perspective(960px) translate3d(0, 28px, -36px) rotateX(8deg) scale(0.95);
   transition:
-    opacity 0.58s var(--cinema-ease-out),
-    transform 0.72s var(--cinema-ease-out);
+    opacity 0.6s var(--cinema-ease-out),
+    transform 0.76s var(--cinema-ease-out);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
 .cinema-reveal-card.is-visible {
   opacity: 1;
-  transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  transform: perspective(960px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
 }
 
 .cinema-reveal-card.is-visible.is-settled,
 .cinema-reveal-card.is-spring-active {
-  transition: border-color 0.32s var(--cinema-ease-out), box-shadow 0.38s var(--cinema-ease-out) !important;
+  transition: border-color 0.32s var(--cinema-ease-out), box-shadow 0.42s var(--cinema-ease-out) !important;
   transition-delay: 0ms !important;
 }
 
 /* --------------------------------------------------------------------------
-   7. Header Glass, Player Stage Frame & Auth Wrong-Password Shake
+   7. Floating Cinema Header, IMAX Screening Stage (/watch & /live) & Modals
    -------------------------------------------------------------------------- */
 .dark header.sticky {
-  background: rgba(10, 14, 24, 0.76) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.78);
+  background: rgba(8, 12, 22, 0.68) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom-color: rgba(251, 191, 36, 0.12) !important;
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.85);
 }
 
+/* Floating IMAX Silver Screen Frame with Cinema Ambient Backlight */
 .cinema-player-stage {
-  border-radius: 1rem !important;
+  position: relative;
+  border-radius: 1.05rem !important;
+  border: 1px solid rgba(253, 230, 138, 0.16);
   box-shadow:
-    0 28px 70px -24px rgba(0, 0, 0, 0.9),
-    0 0 54px -22px rgba(34, 211, 238, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  transition: box-shadow 0.55s var(--cinema-ease-out);
+    0 34px 85px -24px rgba(0, 0, 0, 0.95),
+    0 0 70px -24px rgba(34, 211, 238, 0.28),
+    0 0 42px -18px rgba(251, 191, 36, 0.18);
+  transition: box-shadow 0.8s var(--cinema-ease-out), border-color 0.8s ease;
 }
 
+html.cinema-playing .cinema-player-stage {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 36px 95px -20px rgba(0, 0, 0, 0.98),
+    0 0 90px -30px rgba(34, 211, 238, 0.16);
+}
+
+/* Wrong password spring shake */
 .cinema-shake {
   animation: cinemaShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
@@ -810,6 +1025,7 @@ html:not(.dark) .card:hover {
 
   .cinema-page-enter,
   .cinema-hero-stage,
+  .cinema-marquee-3d,
   .cinema-reveal-card,
   .brand-gradient,
   .cinema-search-shell::before {

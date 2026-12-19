@@ -184,13 +184,19 @@ function HomeContent() {
         <section className={cn('flex flex-col items-center', urlQuery ? 'mb-6' : 'mt-8 mb-8')}>
           {!urlQuery && (
             <header className="text-center mb-6 cinema-hero-stage" style={{ '--hero-delay': '60ms' } as CSSProperties}>
-              <div className="cinema-brand-wrap inline-flex items-center justify-center gap-2.5 mb-2">
-                <svg className="cinema-brand-icon w-9 h-9 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <h1 className="text-4xl sm:text-5xl font-bold brand-gradient tracking-tight">NolenTV</h1>
+              <div className="cinema-marquee-3d flex flex-col items-center">
+                <div className="cinema-screen-badge mb-3">
+                  <span className="cinema-screen-dot" />
+                  <span>SCREEN 01 · PRIVATE CINEMA</span>
+                </div>
+                <div className="cinema-brand-wrap inline-flex items-center justify-center gap-2.5 mb-2">
+                  <svg className="cinema-brand-icon w-9 h-9 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <h1 className="cinema-brand-title-3d text-4xl sm:text-5xl font-bold brand-gradient tracking-tight">NolenTV</h1>
+                </div>
+                <p className="text-xs sm:text-sm tracking-[0.26em] text-muted">步入光影 · 自由观影</p>
               </div>
-              <p className="text-xs sm:text-sm tracking-[0.26em] text-muted">自由观影 · 畅享精彩</p>
             </header>
           )}
           {urlQuery && <h1 className="sr-only">NolenTV 视频搜索</h1>}
