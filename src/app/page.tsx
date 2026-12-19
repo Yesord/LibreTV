@@ -1,11 +1,14 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import type { CameraStation, RoomDrawerData } from '@/components/three/projector-room-3d';
+import {
+  PainterlyCinemaRoom,
+  type RoomDrawerData,
+  type RoomStage,
+} from '@/components/painterly-cinema-room';
 import type { ArchiveCaseItem } from '@/components/disc-drawer-stage';
 import { DiscUnboxModal, type UnboxTarget } from '@/components/disc-unbox-modal';
 import { HistoryPanel } from '@/components/history-panel';
@@ -16,21 +19,6 @@ import { api } from '@/lib/client-api';
 import { isInDisabledSubscription, isSourceDisabled, resolveSource, useAppStore } from '@/lib/store';
 import type { DoubanItem } from '@/lib/types';
 import { cn, validateSourceUrl } from '@/lib/utils';
-
-const ProjectorRoom3D = dynamic(
-  () => import('@/components/three/projector-room-3d').then((m) => m.ProjectorRoom3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="fixed inset-0 bg-[#0c0908] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 font-mono text-xs tracking-[0.22em] text-amber-200/80">
-          <span className="cinema-screen-dot" />
-          <span>正在准备复古 3D 电视与实木抽屉柜...</span>
-        </div>
-      </div>
-    ),
-  }
-);
 
 function mapDoubanToCases(items: DoubanItem[], prefix: string, tagLabel: string): ArchiveCaseItem[] {
   return items.slice(0, 12).map((item, idx) => ({
@@ -53,9 +41,9 @@ export default function HomePage() {
 }
 
 /**
- * 全屏无边框 Three.js 复古电视 + 六格实木抽屉柜首页：
- * - 上方为 CC0 Poly Haven 写实复古 CRT 电视，悬停碟片盒即可实时在弧面荧光屏预览海报；
- * - 下方为 CC0 Poly Haven 写实六格实木抽屉柜，点击或滚动拉出对应木抽屉并翻阅透明碟片盒。
+ * 全屏无边框 2.5D 油画写实复古书房首页：
+ * - 主场景为油画质感实木桌、复古 CRT 电视（内嵌真实可交互影片屏与可点击旋钮）及右侧三格古董胡桃木抽屉柜；
+ * - 点击任意木抽屉或向下滚动即可拉出对应胡桃木抽屉，挑选透明碟片盒开盒并在电视中放映。
  */
 function ProjectionRoomPage() {
   const searchParams = useSearchParams();
@@ -70,7 +58,7 @@ function ProjectionRoomPage() {
   const sourceHealth = useAppStore((s) => s.sourceHealth);
   const subscriptions = useAppStore((s) => s.subscriptions);
 
-  const [station, setStation] = useState<CameraStation>(urlQuery ? 'drawer' : 'overview');
+  const [station, setStation] = useState<RoomStage>(urlQuery ? 'drawer' : 'overview');
   const [activeDrawer, setActiveDrawer] = useState<number>(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -284,7 +272,7 @@ function ProjectionRoomPage() {
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#0c0908]">
-      <ProjectorRoom3D
+      <PainterlyCinemaRoom
         station={station}
         onStationChange={setStation}
         activeDrawer={activeDrawer}
@@ -300,12 +288,12 @@ function ProjectionRoomPage() {
           type="button"
           onClick={() => setStation('overview')}
           className="room-hud-pill pointer-events-auto flex items-center gap-2"
-          aria-label="回到 3D 电视与实木抽屉柜全景"
+          aria-label="回到复古书房全景"
         >
           <span className="cinema-screen-dot" />
           <span className="font-bold tracking-wider brand-gradient text-xs sm:text-sm">NOLENTV</span>
-          <span className="hidden sm:inline font-mono text-[9px] tracking-[0.2em] text-zinc-400">
-            RETRO TV
+          <span className="hidden sm:inline font-mono text-[9px] tracking-[0.2em] text-amber-200/70">
+            RETRO STUDY
           </span>
         </button>
 
@@ -430,12 +418,12 @@ function ProjectionRoomPage() {
           </button>
         </div>
 
-        <p className="text-[10px] font-mono tracking-[0.16em] text-zinc-400/80 text-center">
+        <p className="text-[10px] font-mono tracking-[0.16em] text-amber-100/75 text-center drop-shadow">
           {station === 'overview'
-            ? '点击任意实木抽屉拉出选片 · 点击上方复古电视推进检视'
+            ? '点击电视屏幕或右侧旋钮换台 · 点击桌上任意胡桃木抽屉拉开片库'
             : station === 'drawer'
-              ? '滚轮 / 上下拖拽 / ←→ 翻阅木抽屉内碟片盒 · 悬停实时投射电视预览'
-              : '切换至「拉开木质抽屉」挑选碟片盒，点击开盒即可在电视播放'}
+              ? '左右拖拽 / 滚轮 / ←→ 翻阅实木抽屉碟片盒 · 点击中央碟片打开胶卷盒'
+              : '点击电视屏幕开盒放映 · 点击右侧旋钮换片或切换片单频道'}
         </p>
       </div>
 
