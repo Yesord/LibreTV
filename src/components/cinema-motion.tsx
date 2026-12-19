@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 /**
  * NolenTV — 3D Projector Booth & Archive Studio Motion Engine (Locked 60 FPS)
@@ -50,9 +51,12 @@ interface MagneticItem {
 }
 
 export function CinemaMotion() {
+  const pathname = usePathname();
+  // 首页与 /watch 放映页由独立全屏 Three.js 3D 引擎接管，避免同时创建两个 WebGL 上下文
+  const disableBgWebGL = pathname === '/' || pathname === '/watch';
+
   // --------------------------------------------------------------------------
-  // Persistent 60 FPS 3D Projector Booth + Spatial UI Engine
-  // (Homepage opens straight into the 3D Disc/Film Drawer; /watch runs the 3D Projector Insertion!)
+  // Persistent 60 FPS Spatial UI Engine (+ WebGL Auditorium on /live, /admin, /about)
   // --------------------------------------------------------------------------
   useEffect(() => {
     const introDollyTarget = 1;
@@ -99,25 +103,29 @@ export function CinemaMotion() {
     document.body.appendChild(progressBar);
     let smoothProgress = 0;
 
-    // --- Real-Time 3D Cinema Auditorium WebGL Canvas (2 ultra-fast passes: Hall + 3D Dust Motes) ---
-    const canvas = document.createElement('canvas');
-    canvas.id = 'cinema-webgl-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(canvas, document.body.firstChild);
-
+    // --- Real-Time 3D Cinema Auditorium WebGL Canvas (secondary routes only) ---
+    let canvas: HTMLCanvasElement | null = null;
     let renderWebGL: ((dt: number) => void) | null = null;
-    const gl =
-      canvas.getContext('webgl', {
-        alpha: false,
-        antialias: false,
-        depth: false,
-        stencil: false,
-        powerPreference: 'default',
-        preserveDrawingBuffer: false,
-      }) || (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+    let gl: WebGLRenderingContext | null = null;
+
+    if (!disableBgWebGL) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'cinema-webgl-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(canvas, document.body.firstChild);
+      gl =
+        canvas.getContext('webgl', {
+          alpha: false,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'default',
+          preserveDrawingBuffer: false,
+        }) || (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+    }
 
     const resizeCanvas = () => {
-      if (!gl) return;
+      if (!gl || !canvas) return;
       const scale = Math.min(window.devicePixelRatio || 1, 1.25) * 0.68;
       const w = Math.max(360, Math.floor(state.viewW * scale));
       const h = Math.max(220, Math.floor(state.viewH * scale));
@@ -128,7 +136,8 @@ export function CinemaMotion() {
       }
     };
 
-    if (gl) {
+    if (gl && canvas) {
+      const glCanvas = canvas;
       const compile = (type: number, source: string) => {
         const sh = gl.createShader(type);
         if (!sh) return null;
@@ -492,7 +501,7 @@ export function CinemaMotion() {
           gl.vertexAttribPointer(hallPosLoc, 2, gl.FLOAT, false, 0, 0);
           if (dustSizeLoc >= 0) gl.disableVertexAttribArray(dustSizeLoc);
 
-          gl.uniform2f(hRes, canvas.width, canvas.height);
+          gl.uniform2f(hRes, glCanvas.width, glCanvas.height);
           gl.uniform1f(hTime, elapsed);
           gl.uniform2f(hCam, state.camYaw, state.camPitch);
           gl.uniform1f(hScroll, state.smoothScroll);
@@ -515,19 +524,19 @@ export function CinemaMotion() {
           gl.uniform2f(dCam, state.camYaw, state.camPitch);
           gl.uniform1f(dScroll, state.smoothScroll);
           gl.uniform1f(dDolly, state.introDolly);
-          gl.uniform2f(dRes, canvas.width, canvas.height);
+          gl.uniform2f(dRes, glCanvas.width, glCanvas.height);
           gl.uniform1f(dTheme, state.themeMix);
           gl.drawArrays(gl.POINTS, 0, COUNT);
 
           if (!revealed) {
             revealed = true;
-            canvas.classList.add('is-ready');
+            glCanvas.classList.add('is-ready');
             document.documentElement.classList.add('cinema-webgl-ready');
           }
         };
       }
-      if (!renderWebGL) canvas.remove();
-    } else {
+      if (!renderWebGL) glCanvas.remove();
+    } else if (canvas) {
       canvas.remove();
     }
 
@@ -572,7 +581,10 @@ export function CinemaMotion() {
       const el = e.target as HTMLElement | null;
       const isNative = Boolean(el?.closest('.art-video-player, video, iframe'));
       const isText = Boolean(el?.closest('input, textarea, select, [contenteditable="true"]'));
-      const isCard = Boolean(el?.closest('.card, .disc-jewel-slot, .disc-shelf-card, .unbox-lid, .unbox-pull-tab'));
+      const is3DHover = Boolean(el?.closest('[data-hover3d="true"]'));
+      const isCard =
+        is3DHover ||
+        Boolean(el?.closest('.card, .disc-jewel-slot, .disc-shelf-card, .unbox-lid, .unbox-pull-tab'));
       const isInteractive = Boolean(el?.closest('a, button, label, [role="button"]'));
 
       setCursorCls('cinema-cursor-native', isNative);
@@ -931,7 +943,7 @@ export function CinemaMotion() {
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('fullscreenchange', onFullscreen);
       progressBar.remove();
-      canvas.remove();
+      canvas?.remove();
       cursorDot?.remove();
       cursorRing?.remove();
       document.documentElement.classList.remove(
@@ -946,7 +958,7 @@ export function CinemaMotion() {
         'cinema-cursor-native'
       );
     };
-  }, []);
+  }, [disableBgWebGL]);
 
   return null;
 }

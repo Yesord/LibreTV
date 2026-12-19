@@ -18,7 +18,10 @@ const PlayerShell = dynamic(() => import('@/components/player-shell').then((m) =
 import { EmptyState, LoadingState, Spinner } from '@/components/states';
 import { SwitchSourceModal } from '@/components/switch-source';
 import { SkipMarkPanel } from '@/components/skip-mark-panel';
-import { ProjectorDeckBar, ProjectorInsertOverlay } from '@/components/projector-insert-stage';
+const ProjectorInsert3D = dynamic(
+  () => import('@/components/three/projector-insert-3d').then((m) => m.ProjectorInsert3D),
+  { ssr: false }
+);
 import {
   endingTailSeconds,
   skipMarkKey,
@@ -72,6 +75,7 @@ function WatchContent() {
   const [switchOpen, setSwitchOpen] = useState(false);
   const [skipPanelOpen, setSkipPanelOpen] = useState(false);
   const [insertReplayNonce, setInsertReplayNonce] = useState(0);
+  const [showInsert, setShowInsert] = useState(true);
   // 播放器对外暴露的精确时间读取接口（「记录当前」用），随播放器卸载置空
   const playerApiRef = useRef<PlayerSkipApi | null>(null);
   // 播放框：小屏「跳过标记」抽屉要按它的底边算剩余高度，避免压住画面
@@ -263,6 +267,10 @@ function WatchContent() {
     return () => document.removeEventListener('keydown', handler);
   }, [currentIndex, episodes.length, goEpisode]);
 
+  useEffect(() => {
+    setShowInsert(true);
+  }, [sourceKey, vodId, directUrl, insertReplayNonce]);
+
   const orderedEpisodes = reversed ? [...episodes].map((_, i) => episodes.length - 1 - i) : episodes.map((_, i) => i);
 
   if (!source) {
@@ -283,61 +291,69 @@ function WatchContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center gap-1.5 sm:gap-3">
-          <BackButton />
-          <HomeButton />
-          <div className="min-w-0">
-            <h1 className="text-sm font-medium text-content truncate">{videoTitle}</h1>
-            <p className="text-xs text-faint">
-              {source.name}
-              {episodes.length > 0 && ` · 第 ${currentIndex + 1}/${episodes.length} 集`}
-            </p>
-          </div>
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              className="btn-ghost btn-sm"
-              onClick={() => {
-                if (!currentUrl) return;
-                enqueueDownload({
-                  url: currentUrl,
-                  // 多集才带集数后缀；单集影片（含电影）文件名就是纯标题
-                  title: `${videoTitle}${episodes.length > 1 ? ` 第${currentIndex + 1}集` : ''}`,
-                  format: 'MP4',
-                });
-                // 「已加入下载队列」由 DownloadManager 在真正入队后提示：
-                // 这里先提示的话，用户随后取消保存位置会出现「已加入→已取消」的矛盾
-              }}
-            >
-              {/* 手机上顶栏放不下完整按钮：只留图标，aria-label 保证可访问性 */}
-              <Icon name="download" className="w-4 h-4 sm:hidden" />
-              <span className="hidden sm:inline">下载本集</span>
-              <span className="sr-only sm:hidden">下载本集</span>
-            </button>
-            <button className="btn-ghost btn-sm" onClick={() => setSwitchOpen(true)}>
-              切换资源
-            </button>
-          </div>
+    <div className="min-h-screen flex flex-col bg-[#04060b] text-zinc-100">
+      {/* 极简悬浮放映操作行（无传统不透明导航框） */}
+      <div className="max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center gap-2">
+        <Link href="/" className="room-hud-pill text-xs flex items-center gap-1.5">
+          <span>← 返回 3D 放映室</span>
+        </Link>
+        <div className="min-w-0 flex items-center gap-2 px-2">
+          <span className="cinema-screen-dot shrink-0" />
+          <h1 className="text-sm font-medium text-white truncate max-w-[220px] sm:max-w-md">{videoTitle}</h1>
+          <span className="hidden sm:inline font-mono text-[10px] tracking-[0.16em] text-amber-200/80 shrink-0">
+            {source.name}
+            {episodes.length > 0 && ` · REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`}
+          </span>
         </div>
-      </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4">
+        <div className="ml-auto flex flex-wrap items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            className="room-hud-pill text-[11px]"
+            onClick={() => {
+              setInsertReplayNonce((n) => n + 1);
+              setShowInsert(true);
+            }}
+          >
+            重播 3D 装片
+          </button>
+          <button
+            type="button"
+            className="room-hud-pill text-[11px]"
+            onClick={() => {
+              if (!currentUrl) return;
+              enqueueDownload({
+                url: currentUrl,
+                title: `${videoTitle}${episodes.length > 1 ? ` 第${currentIndex + 1}集` : ''}`,
+                format: 'MP4',
+              });
+            }}
+          >
+            下载本集
+          </button>
+          <button
+            type="button"
+            className="room-hud-pill text-[11px]"
+            onClick={() => setSwitchOpen(true)}
+          >
+            切换线路
+          </button>
+        </div>
+      </div>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pb-6 pt-1">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-4">
           <div>
-            <ProjectorDeckBar
-              title={videoTitle}
-              sourceName={source.name}
-              episodeLabel={episodes.length > 0 ? `REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}` : 'REEL 01'}
-              onReplayInsert={() => setInsertReplayNonce((n) => n + 1)}
-            />
-            <div ref={playerFrameRef} className="relative aspect-video bg-black rounded-lg overflow-hidden cinema-player-stage">
-              <ProjectorInsertOverlay
-                title={videoTitle}
-                cover={coverUrl}
-                episodeLabel={episodes.length > 0 ? `EP ${String(currentIndex + 1).padStart(2, '0')}` : '35MM'}
-                replayKey={`${sourceKey}:${vodId || directUrl}:${insertReplayNonce}`}
-              />
+            <div ref={playerFrameRef} className="relative aspect-video bg-black rounded-xl overflow-hidden cinema-player-stage">
+              {showInsert && (
+                <ProjectorInsert3D
+                  title={videoTitle}
+                  cover={coverUrl}
+                  episodeLabel={episodes.length > 0 ? `REEL ${String(currentIndex + 1).padStart(2, '0')}` : '35MM'}
+                  replayKey={`${sourceKey}:${vodId || directUrl}:${insertReplayNonce}`}
+                  onComplete={() => setShowInsert(false)}
+                />
+              )}
               {currentUrl ? (
                 <PlayerShell
                   url={currentUrl}
@@ -524,37 +540,5 @@ function EpisodeButton({ index, active, onClick }: { index: number; active: bool
     >
       {index + 1}
     </button>
-  );
-}
-
-function BackButton() {
-  const router = useRouter();
-  return (
-    <button
-      className="p-2 -ml-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
-      onClick={() => {
-        if (window.history.length > 1) router.back();
-        else router.push('/');
-      }}
-      aria-label="返回"
-    >
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-      </svg>
-    </button>
-  );
-}
-
-/** 首页按钮：直达首页，避免从外链进入时逐级 back */
-function HomeButton() {
-  return (
-    <Link
-      href="/"
-      className="p-2 rounded-md text-muted hover:text-content hover:bg-hover transition-colors"
-      aria-label="回首页"
-      title="回首页"
-    >
-      <Icon name="home" className="w-5 h-5" />
-    </Link>
   );
 }

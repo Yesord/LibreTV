@@ -1,35 +1,63 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Header } from '@/components/header';
-import { RecommendSection } from '@/components/douban-section';
-import { DiscDrawerStage, type ArchiveCaseItem } from '@/components/disc-drawer-stage';
+import type { CameraStation, RoomDrawerData } from '@/components/three/projector-room-3d';
+import type { ArchiveCaseItem } from '@/components/disc-drawer-stage';
 import { DiscUnboxModal, type UnboxTarget } from '@/components/disc-unbox-modal';
+import { HistoryPanel } from '@/components/history-panel';
 import { aggregateResults } from '@/components/video-card';
-import { useAppStore, resolveSource, isInDisabledSubscription, isSourceDisabled } from '@/lib/store';
-import { api } from '@/lib/client-api';
-import type { SourceSearchOutcome } from '@/lib/types';
-import { SearchHistoryDropdown, useSearchHistory } from '@/components/search-history';
-import { cn, formatDisableTtl, validateSourceUrl } from '@/lib/utils';
-import { useToast } from '@/components/toast';
-import { EmptyState } from '@/components/states';
 import { Icon } from '@/components/icon';
-import { SiteFooter } from '@/components/site-footer';
+import { useToast } from '@/components/toast';
+import { api } from '@/lib/client-api';
+import { isInDisabledSubscription, isSourceDisabled, resolveSource, useAppStore } from '@/lib/store';
+import type { DoubanItem } from '@/lib/types';
+import { cn, validateSourceUrl } from '@/lib/utils';
 
-const RESULT_PAGE_SIZE = 60;
+const ProjectorRoom3D = dynamic(
+  () => import('@/components/three/projector-room-3d').then((m) => m.ProjectorRoom3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="fixed inset-0 bg-[#05070c] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 font-mono text-xs tracking-[0.24em] text-amber-200/75">
+          <span className="cinema-screen-dot" />
+          <span>INITIALIZING 3D PROJECTION ROOM...</span>
+        </div>
+      </div>
+    ),
+  }
+);
+
+function mapDoubanToCases(items: DoubanItem[], prefix: string, tagLabel: string): ArchiveCaseItem[] {
+  return items.slice(0, 14).map((item, idx) => ({
+    id: `${prefix}_${item.id}_${idx}`,
+    title: item.title,
+    cover: item.cover,
+    badge: item.rating ? `★ ${item.rating}` : tagLabel,
+    subtitle: [tagLabel, item.rating ? `评分 ${item.rating}` : undefined].filter(Boolean).join(' · '),
+    metaTag: item.isTv ? 'SERIES · 35MM' : 'FEATURE · 35MM',
+    code: `${prefix}-${String(idx + 1).padStart(2, '0')}`,
+  }));
+}
 
 export default function HomePage() {
   return (
     <Suspense>
-      <HomeContent />
+      <ProjectionRoomPage />
     </Suspense>
   );
 }
 
-function HomeContent() {
+/**
+ * 全屏无边框 Three.js 3D 放映室首页：
+ * - 移除传统顶部导航栏、页脚与常驻搜索框，整个视口即为 3D 放映机 + 3 层可拉出片库抽屉柜；
+ * - 视角转向抽屉时，对应 3D 抽屉沿金属导轨物理拉出，悬停盒体自动上浮，点击即触发可拖拽铰链「模拟实物开盒」。
+ */
+function ProjectionRoomPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -41,20 +69,41 @@ function HomeContent() {
   const yellowFilter = useAppStore((s) => s.yellowFilter);
   const sourceHealth = useAppStore((s) => s.sourceHealth);
   const subscriptions = useAppStore((s) => s.subscriptions);
+  const recommendSource = useAppStore((s) => s.recommendSource);
 
+  const [station, setStation] = useState<CameraStation>(urlQuery ? 'drawer' : 'overview');
+  const [activeDrawer, setActiveDrawer] = useState<number>(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [input, setInput] = useState(urlQuery);
   const [unboxTarget, setUnboxTarget] = useState<UnboxTarget | null>(null);
-  const [streamedOutcomes, setStreamedOutcomes] = useState<SourceSearchOutcome[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (urlQuery) setInput(urlQuery);
+    setInput(urlQuery);
+    if (urlQuery) {
+      setStation('drawer');
+      setActiveDrawer(0);
+    }
   }, [urlQuery]);
 
-  const sourceName = (key: string) =>
-    customAPIs.find((a) => a.key === key)?.name ??
-    envSources.find((a) => a.key === key)?.name ??
-    key;
+  // ⌘K / Ctrl+K 快捷唤醒悬浮搜索框
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      } else if (e.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
 
   const selectedSources = useMemo(() => {
     const seen = new Set<string>();
@@ -69,295 +118,334 @@ function HomeContent() {
       .filter((s) => !isInDisabledSubscription({ subscriptions }, s.key));
   }, [customAPIs, envSources, selectedKeys, sourceHealth, subscriptions]);
 
+  // 抽屉 01：热门电影（或检索结果抽屉）
+  const movieQuery = useQuery({
+    queryKey: ['room-drawer-movies'],
+    queryFn: ({ signal }) => api.douban('movie', '热门', 0, 14, signal),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+
+  // 抽屉 02：热门剧集 / Bangumi 新番
+  const tvQuery = useQuery({
+    queryKey: ['room-drawer-tv', recommendSource],
+    queryFn: async ({ signal }) => {
+      if (recommendSource === 'bangumi') {
+        const cal = await api.bangumiCalendar(signal);
+        return { items: cal.days.flatMap((d) => d.items).slice(0, 14) };
+      }
+      return api.douban('tv', '热门', 0, 14, signal);
+    },
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+
+  // 抽屉 03：高分热榜
+  const hotQuery = useQuery({
+    queryKey: ['room-drawer-hot'],
+    queryFn: async ({ signal }) => {
+      try {
+        const r = await api.hotList('douban_movie_weekly', signal);
+        if (r.items.length > 0) return r;
+      } catch {
+        // 回落豆瓣高分电影
+      }
+      return api.douban('movie', '豆瓣高分', 0, 14, signal);
+    },
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+
+  // 检索查询（提交搜索后自动替换抽屉 01 并拉开抽屉展示结果）
   const searchQuery = useQuery({
     queryKey: ['search', urlQuery, selectedKeys, yellowFilter],
-    queryFn: ({ signal }) => {
-      setStreamedOutcomes([]);
-      return api.search(urlQuery.slice(0, 100), selectedSources, yellowFilter, {
-        signal,
-        onSource: (outcome) => {
-          setStreamedOutcomes((prev) => [...prev, outcome]);
-          for (const ev of useAppStore.getState().recordSourceHealth([outcome])) {
-            toast(
-              ev.permanent
-                ? `「${sourceName(ev.key)}」多次无响应，已暂缓参与检索`
-                : `「${sourceName(ev.key)}」响应超时，已暂停 ${formatDisableTtl(ev.ttlMs ?? 0)}`,
-              'warning'
-            );
-          }
-        },
-      });
-    },
+    queryFn: ({ signal }) => api.search(urlQuery.slice(0, 100), selectedSources, yellowFilter, { signal }),
     enabled: Boolean(urlQuery),
     staleTime: 300_000,
   });
 
-  const searchHistory = useSearchHistory(input);
-
-  const runSearch = (q: string) => {
-    const query = q.trim().slice(0, 100);
-    if (!query) {
-      toast('请输入影片名称', 'info');
-      inputRef.current?.focus();
-      return;
-    }
-    router.push(`/?s=${encodeURIComponent(query)}`, { scroll: false });
-    searchHistory.record(query);
-  };
-
-  const pickHistory = (text: string) => {
-    setInput(text);
-    searchHistory.close();
-    runSearch(text);
-  };
-
-  const isSearching = Boolean(urlQuery) && searchQuery.isFetching && !searchQuery.data;
-  const streamedList = useMemo(
-    () => streamedOutcomes.flatMap((o) => o.list),
-    [streamedOutcomes]
+  const searchGroups = useMemo(
+    () => (urlQuery ? aggregateResults(searchQuery.data?.list ?? []) : []),
+    [urlQuery, searchQuery.data]
   );
-  const list = useMemo(
-    () => searchQuery.data?.list ?? (isSearching ? streamedList : []),
-    [searchQuery.data, isSearching, streamedList]
+
+  const movieCases = useMemo(
+    () => mapDoubanToCases(movieQuery.data?.items ?? [], 'MOV', '热门电影'),
+    [movieQuery.data]
   );
-  const failures =
-    searchQuery.data?.failures ??
-    streamedOutcomes
-      .filter((o) => !o.ok)
-      .map((o) => ({ sourceKey: o.sourceKey, error: o.error || '请求失败', timedOut: o.timedOut }));
-
-  const groups = useMemo(() => aggregateResults(list), [list]);
-  const [visibleCount, setVisibleCount] = useState(RESULT_PAGE_SIZE);
-  const visibleGroups = useMemo(() => groups.slice(0, visibleCount), [groups, visibleCount]);
-  useEffect(() => setVisibleCount(RESULT_PAGE_SIZE), [groups]);
-
-  // 将聚合搜索结果映射为 3D 透明胶卷/碟片盒档案条目
-  const searchArchiveItems = useMemo<ArchiveCaseItem[]>(
+  const tvCases = useMemo(
     () =>
-      visibleGroups.map((g, idx) => ({
+      mapDoubanToCases(
+        tvQuery.data?.items ?? [],
+        recommendSource === 'bangumi' ? 'BGM' : 'TV',
+        recommendSource === 'bangumi' ? '每日新番' : '热门剧集'
+      ),
+    [tvQuery.data, recommendSource]
+  );
+  const hotCases = useMemo(
+    () => mapDoubanToCases(hotQuery.data?.items ?? [], 'HOT', '高分热榜'),
+    [hotQuery.data]
+  );
+  const searchCases = useMemo<ArchiveCaseItem[]>(
+    () =>
+      searchGroups.slice(0, 14).map((g, idx) => ({
         id: g.key,
         title: g.name,
         cover: g.pic,
-        badge: g.items.length > 1 ? `${g.items.length} 线路拷贝` : g.items[0]?.sourceName,
-        subtitle: [g.year, g.typeName, g.remarks].filter(Boolean).join(' · ') || '35MM ARCHIVE',
+        badge: g.items.length > 1 ? `${g.items.length} 线路` : g.items[0]?.sourceName,
+        subtitle: [g.year, g.typeName, g.remarks].filter(Boolean).join(' · ') || 'SEARCH REEL',
         metaTag: g.items.length > 1 ? `${g.items.length} SOURCES` : g.items[0]?.sourceName,
-        code: `SRC-${String(idx + 1).padStart(3, '0')}`,
+        code: `SRC-${String(idx + 1).padStart(2, '0')}`,
       })),
-    [visibleGroups]
+    [searchGroups]
   );
 
+  const drawers = useMemo<RoomDrawerData[]>(
+    () => [
+      urlQuery
+        ? {
+            id: 'search',
+            code: '00',
+            title: `检索：${urlQuery.slice(0, 6)}`,
+            sub: searchQuery.isFetching
+              ? 'SCANNING ARCHIVE...'
+              : `${searchGroups.length} REELS MATCHED`,
+            items: searchCases,
+          }
+        : {
+            id: 'movies',
+            code: '01',
+            title: '热门电影',
+            sub: '35MM FEATURE REELS',
+            items: movieCases,
+          },
+      {
+        id: 'tv',
+        code: '02',
+        title: recommendSource === 'bangumi' ? '每日新番' : '热门剧集',
+        sub: recommendSource === 'bangumi' ? 'BANGUMI ANIME BOX' : 'SERIES ARCHIVE BOX',
+        items: tvCases,
+      },
+      {
+        id: 'hot',
+        code: '03',
+        title: '高分热榜',
+        sub: 'WEEKLY MASTER ED.',
+        items: hotCases,
+      },
+    ],
+    [
+      urlQuery,
+      searchQuery.isFetching,
+      searchGroups.length,
+      searchCases,
+      movieCases,
+      tvCases,
+      hotCases,
+      recommendSource,
+    ]
+  );
+
+  const runSearch = (raw: string) => {
+    const q = raw.trim().slice(0, 100);
+    if (!q) {
+      toast('请输入想检索的片名', 'info');
+      return;
+    }
+    setSearchOpen(false);
+    setActiveDrawer(0);
+    setStation('drawer');
+    router.push(`/?s=${encodeURIComponent(q)}`, { scroll: false });
+  };
+
+  const handleSelectCase = (drawerIdx: number, item: ArchiveCaseItem) => {
+    if (drawerIdx === 0 && urlQuery) {
+      const group = searchGroups.find((g) => g.key === item.id);
+      if (group) {
+        setUnboxTarget({ kind: 'group', group, code: item.code });
+        return;
+      }
+    }
+    setUnboxTarget({
+      kind: 'recommend',
+      title: item.title,
+      cover: item.cover,
+      code: item.code,
+      subtitle: item.subtitle,
+    });
+  };
+
+  const isModalOpen = Boolean(unboxTarget) || historyOpen || searchOpen;
+
   return (
-    <div className="min-h-screen flex flex-col cinema-page-enter">
-      <Header />
+    <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#05070c]">
+      {/* 全屏 Three.js 3D 放映室与可拉出抽屉柜 */}
+      <ProjectorRoom3D
+        station={station}
+        onStationChange={setStation}
+        activeDrawer={activeDrawer}
+        onDrawerChange={setActiveDrawer}
+        drawers={drawers}
+        onSelectCase={handleSelectCase}
+        isModalOpen={isModalOpen}
+      />
 
-      <main className="relative flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-        {/* 搜索控制台 */}
-        <section className={cn('flex flex-col items-center', urlQuery ? 'mb-6' : 'mt-4 mb-7')}>
-          {!urlQuery && (
-            <header className="text-center mb-5 cinema-hero-stage" style={{ '--hero-delay': '40ms' } as CSSProperties}>
-              <div className="cinema-marquee-3d flex flex-col items-center">
-                <div className="cinema-screen-badge mb-2.5">
-                  <span className="cinema-screen-dot" />
-                  <span>PROJECTOR BOOTH · FILM &amp; DISC ARCHIVE</span>
-                </div>
-                <div className="cinema-brand-wrap inline-flex items-center justify-center gap-2.5 mb-1.5">
-                  <svg className="cinema-brand-icon w-8 h-8 sm:w-9 sm:h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  <h1 className="cinema-brand-title-3d text-3xl sm:text-5xl font-bold brand-gradient tracking-tight">
-                    NolenTV
-                  </h1>
-                </div>
-                <p className="text-xs sm:text-sm tracking-[0.24em] text-muted">
-                  从抽屉抽出胶卷盒 · 拖拽开盒 · 装入放映机即刻观影
-                </p>
-              </div>
-            </header>
-          )}
-          {urlQuery && <h1 className="sr-only">NolenTV 影片检索</h1>}
+      {/* 左上角极简空间标识（无边框导航条） */}
+      <div className="fixed top-4 left-4 z-20 flex items-center gap-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setStation('overview')}
+          className="room-hud-pill pointer-events-auto flex items-center gap-2"
+          aria-label="回到 3D 放映室全景"
+        >
+          <span className="cinema-screen-dot" />
+          <span className="font-bold tracking-wider brand-gradient text-xs sm:text-sm">NOLENTV</span>
+          <span className="hidden sm:inline font-mono text-[9px] tracking-[0.2em] text-zinc-400">
+            35MM BOOTH
+          </span>
+        </button>
 
-          <div
-            ref={searchHistory.containerRef}
-            className={cn(
-              'relative w-full max-w-2xl cinema-search-shell cinema-hero-stage',
-              searchHistory.visible && 'is-dropdown-open'
-            )}
-            style={{ '--hero-delay': '100ms' } as CSSProperties}
-          >
-            <form
-              className="w-full"
-              onSubmit={(e) => {
-                e.preventDefault();
-                runSearch(input);
-              }}
-            >
-              <div
-                className={cn(
-                  'flex items-stretch min-h-12 pl-4 border',
-                  'transition-[background-color,border-color,border-radius] duration-200',
-                  searchHistory.visible
-                    ? 'rounded-t-xl rounded-b-none border-accent border-b-line bg-surface-raised'
-                    : 'rounded-xl border-line bg-chip focus-within:border-accent focus-within:ring-1 focus-within:ring-accent/40'
-                )}
-              >
-                <input
-                  ref={inputRef}
-                  className="flex-1 min-w-0 pr-2 bg-transparent text-sm text-content placeholder:text-faint focus:outline-none"
-                  placeholder="检索胶卷 / 碟片片名..."
-                  value={input}
-                  maxLength={100}
-                  onChange={(e) => {
-                    setInput(e.target.value);
-                    searchHistory.resetActive();
-                  }}
-                  onFocus={searchHistory.onFocus}
-                  onKeyDown={(e) => searchHistory.onKeyDown(e, pickHistory)}
-                  role="combobox"
-                  aria-label="搜索影片"
-                  aria-expanded={searchHistory.visible}
-                  aria-controls="home-search-history"
-                  aria-autocomplete="list"
-                  aria-activedescendant={
-                    searchHistory.visible && searchHistory.activeIndex >= 0
-                      ? `home-search-history-${searchHistory.activeIndex}`
-                      : undefined
-                  }
-                />
-                {input && (
-                  <button
-                    type="button"
-                    className="shrink-0 self-center mr-1 p-1.5 rounded-full text-faint hover:text-content hover:bg-hover transition-colors"
-                    onClick={() => {
-                      setInput('');
-                      searchHistory.resetActive();
-                      if (urlQuery) router.push('/', { scroll: false });
-                      inputRef.current?.focus();
-                    }}
-                    aria-label="清空"
-                  >
-                    <Icon name="close" className="w-4 h-4" />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className={cn(
-                    'btn-primary shrink-0 px-4 font-medium transition-[background-color,filter] active:brightness-90',
-                    '!rounded-l-none',
-                    searchHistory.visible ? '!rounded-tr-xl !rounded-br-none' : '!rounded-r-xl'
-                  )}
-                >
-                  <Icon name="search" className="w-4 h-4" />
-                  检索
-                </button>
-              </div>
-            </form>
-
-            {searchHistory.visible && (
-              <SearchHistoryDropdown
-                id="home-search-history"
-                matches={searchHistory.matches}
-                activeIndex={searchHistory.activeIndex}
-                onPick={pickHistory}
-                onRemove={searchHistory.remove}
-                onClearAll={searchHistory.clearAll}
-              />
-            )}
-          </div>
-        </section>
-
-        {/* 检索结果抽屉 */}
         {urlQuery && (
-          <section aria-label="检索结果抽屉" className="mb-10">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-sm text-muted">
-                “<span className="text-content font-medium">{urlQuery}</span>” 检索胶卷库
-                {isSearching ? (
-                  <span className="text-faint">
-                    （已就绪 {streamedOutcomes.length}/{selectedSources.length || '…'} 个源）
-                  </span>
-                ) : (
-                  searchQuery.data && (
-                    <span className="text-faint">
-                      （{groups.length} 盒胶卷 · {list.length} 条线路{failures.length > 0 && `，${failures.length} 源超时`}）
-                    </span>
-                  )
-                )}
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setInput('');
-                  router.push('/', { scroll: false });
-                }}
-                className="text-xs text-accent hover:underline"
-              >
-                ← 返回热门片库抽屉
-              </button>
-            </div>
-
-            {list.length > 0 ? (
-              <>
-                <DiscDrawerStage
-                  items={searchArchiveItems}
-                  drawerLabel={`SEARCH DRAWER · ${groups.length} REELS FOUND`}
-                  footerActionLabel="抽出开盒并选集"
-                  onPullOut={(picked) => {
-                    const group = visibleGroups.find((g) => g.key === picked.id);
-                    if (!group) return;
-                    setUnboxTarget({ kind: 'group', group, code: picked.code });
-                  }}
-                />
-                {groups.length > visibleCount && (
-                  <div className="flex justify-center mt-5">
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm"
-                      onClick={() => setVisibleCount((v) => v + RESULT_PAGE_SIZE)}
-                    >
-                      加载更多胶卷盒（还有 {groups.length - visibleCount} 盒）
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : isSearching ? (
-              <div className="disc-wave-cabinet py-14 px-6 flex flex-col items-center justify-center gap-3">
-                <p className="text-xs font-mono tracking-[0.2em] text-amber-300/80 animate-pulse">
-                  SCANNING ARCHIVE SOURCES...
-                </p>
-              </div>
-            ) : selectedSources.length === 0 ? (
-              <NoSourceGuide />
-            ) : (
-              <EmptyState
-                icon="search"
-                title="抽屉中未找到匹配的胶卷盒"
-                description="请换一个关键词，或前往 /admin 后台管理启用更多点播源"
-                className="!py-14"
-              />
-            )}
-          </section>
-        )}
-
-        {/* 首页默认推荐 3D 片库抽屉 */}
-        {!urlQuery && (
-          <RecommendSection
-            onPick={(disc) => {
-              setUnboxTarget({
-                kind: 'recommend',
-                title: disc.title,
-                cover: disc.cover,
-                rating: disc.rating,
-                code: disc.code,
-                subtitle: disc.subtitle,
-              });
+          <button
+            type="button"
+            onClick={() => {
+              setInput('');
+              router.push('/', { scroll: false });
             }}
-          />
+            className="room-hud-pill pointer-events-auto flex items-center gap-1.5 text-[11px] text-amber-200"
+            title="清除检索，恢复热门电影抽屉"
+          >
+            <span className="max-w-[120px] truncate">检索: {urlQuery}</span>
+            <Icon name="close" className="w-3 h-3" />
+          </button>
         )}
-      </main>
+      </div>
 
-      <SiteFooter />
+      {/* 右上角 4 枚极简悬浮图标按钮 */}
+      <div className="fixed top-4 right-4 z-20 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setSearchOpen((v) => !v)}
+          className="room-hud-pill !px-2.5"
+          title="检索胶卷 (⌘K)"
+          aria-label="检索胶卷"
+        >
+          <Icon name="search" className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setHistoryOpen(true)}
+          className="room-hud-pill !px-2.5"
+          title="观看历史"
+          aria-label="观看历史"
+        >
+          <Icon name="clock" className="w-4 h-4" />
+        </button>
+        <Link
+          href="/live"
+          className="room-hud-pill !px-2.5"
+          title="电视直播"
+          aria-label="电视直播"
+        >
+          <Icon name="bolt" className="w-4 h-4" />
+        </Link>
+        <Link
+          href="/admin"
+          className="room-hud-pill !px-2.5"
+          title="片源管理后台"
+          aria-label="片源管理后台"
+        >
+          <Icon name="gear" className="w-4 h-4" />
+        </Link>
+      </div>
 
-      {/* 模拟实物开盒 3D 详情弹窗 */}
+      {/* 按需唤起的居中悬浮搜索条（非导航框常驻） */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-start justify-center pt-[16vh] bg-black/45 backdrop-blur-sm px-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchOpen(false);
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runSearch(input);
+            }}
+            className="room-spotlight-search w-full max-w-lg"
+          >
+            <Icon name="search" className="w-4 h-4 text-amber-300 shrink-0" />
+            <input
+              ref={searchInputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="输入片名，自动拉开 3D 胶卷抽屉展示结果..."
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
+              maxLength={100}
+            />
+            <button type="submit" className="btn-primary btn-sm shrink-0">
+              检索
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* 底部居中悬浮镜头操控舱（极简透明玻璃药丸） */}
+      <div className="fixed inset-x-0 bottom-5 z-20 flex flex-col items-center gap-2 pointer-events-none px-4">
+        {station === 'drawer' && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+            {drawers.map((d, idx) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setActiveDrawer(idx)}
+                className={cn(
+                  'room-hud-pill text-[11px] font-mono transition-all',
+                  activeDrawer === idx
+                    ? '!border-amber-300/70 !text-amber-200 !bg-amber-400/15'
+                    : 'text-zinc-400 hover:text-white'
+                )}
+              >
+                {d.code} · {d.title}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="room-dock pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setStation('overview')}
+            className={cn('room-dock-btn', station === 'overview' && 'is-active')}
+          >
+            放映室全景
+          </button>
+          <button
+            type="button"
+            onClick={() => setStation('drawer')}
+            className={cn('room-dock-btn', station === 'drawer' && 'is-active')}
+          >
+            拉开片库抽屉
+          </button>
+          <button
+            type="button"
+            onClick={() => setStation('projector')}
+            className={cn('room-dock-btn', station === 'projector' && 'is-active')}
+          >
+            放映机特写
+          </button>
+        </div>
+
+        <p className="text-[10px] font-mono tracking-[0.18em] text-zinc-400/80 text-center">
+          {station === 'overview'
+            ? '点击右侧抽屉柜或向下滚动拉开 3D 片库 · 点击左侧放映机检视细节'
+            : station === 'drawer'
+              ? '左右拖拽 / 滚轮 / ←→ 翻阅抽屉内胶卷盒 · 点击任意盒体开盒放映'
+              : '切换至「拉开片库抽屉」挑选影片，装入 35MM 放映机即刻放映'}
+        </p>
+      </div>
+
+      {/* 模拟实物开盒 3D 铰链详情弹窗 */}
       <DiscUnboxModal
         target={unboxTarget}
         onClose={() => setUnboxTarget(null)}
@@ -366,20 +454,8 @@ function HomeContent() {
           runSearch(title);
         }}
       />
-    </div>
-  );
-}
 
-function NoSourceGuide() {
-  return (
-    <div className="admin-panel-card rounded-2xl p-10 text-center max-w-lg mx-auto">
-      <h3 className="text-content font-semibold mb-2">暂未启用点播片源</h3>
-      <p className="text-sm text-muted leading-relaxed mb-4">
-        点播源由管理员在后台统一配置。请前往片源管理后台启用或添加 Apple CMS 资源站后重试。
-      </p>
-      <Link href="/admin" className="btn-primary btn-sm">
-        前往片源管理后台 →
-      </Link>
+      <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} />
     </div>
   );
 }
