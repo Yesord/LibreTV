@@ -413,7 +413,149 @@ export function DiscDrawerStage({
   );
 }
 
-/** 透明亚克力 3D 碟片盒视觉单元（含书脊、四角卡扣、内部 120mm 电影光碟与中心轴孔） */
+// 12 齿透明聚碳酸酯中心菊花卡扣角度（确定性计算，零随机数保证 SSR 一致）
+const ROSETTE_TEETH = Array.from({ length: 12 }, (_, i) => i * 30);
+// 镜面夹持环微蚀刻刻度角度
+const MATRIX_TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
+
+export interface OpticalDiscVisualProps {
+  title: string;
+  cover?: string;
+  code?: string;
+  imageProxyMode: 'direct' | 'proxy' | 'custom';
+  customImageProxy: string;
+  /** 是否嵌在碟片盒托盘卡扣上（true 显示 12 齿透明中心菊花卡扣，false 显示中空倒角透孔） */
+  seated?: boolean;
+  /** 是否缓慢旋转 */
+  spinning?: boolean;
+  eager?: boolean;
+  className?: string;
+}
+
+/**
+ * 写实压制 120mm 光学碟片单元：
+ * - 拉丝铝金属基底 + 外沿 1.5px 透明聚碳酸酯倒角高光；
+ * - 海报丝网印刷层经径向遮罩精确镂空至 34%，真实露出金属镜面夹持环与蚀刻码；
+ * - 双束各向异性柔光箱领结反射 + 细微虹彩衍射 + 同心微沟槽；
+ * - 透明内叠环与 15mm 中心轴孔（托盘态附 12 齿注塑透明菊花卡扣）。
+ */
+export function OpticalDiscVisual({
+  title,
+  cover,
+  code,
+  imageProxyMode,
+  customImageProxy,
+  seated = false,
+  spinning = false,
+  eager = false,
+  className,
+}: OpticalDiscVisualProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => setImgFailed(false), [cover, imageProxyMode, customImageProxy]);
+
+  return (
+    <div className={cn('optical-disc', spinning && 'is-spinning', className)}>
+      {/* 金属反射基底 */}
+      <div className="optical-disc-metal" aria-hidden="true" />
+
+      {/* 可旋转层：丝网印刷海报 + 蚀刻镜面环编码 */}
+      <div className="optical-disc-spin">
+        <div className="optical-disc-label">
+          {cover && !imgFailed ? (
+            <SmartImage
+              url={cover}
+              mode={imageProxyMode}
+              customProxy={customImageProxy}
+              alt={title}
+              loading={eager ? 'eager' : 'lazy'}
+              className="optical-disc-art"
+              onExhausted={() => setImgFailed(true)}
+            />
+          ) : (
+            <div className="optical-disc-fallback">
+              <span>{title.slice(0, 2)}</span>
+              {code && <small>{code}</small>}
+            </div>
+          )}
+        </div>
+
+        {/* 暴露出来的镜面夹持环（24%–35%）：微蚀刻同心线与矩阵条纹 */}
+        <svg
+          className="optical-disc-matrix-svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
+          <circle cx="50" cy="50" r="17.1" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.35" />
+          <circle cx="50" cy="50" r="15.2" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="0.3" />
+          <circle cx="50" cy="50" r="13.5" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="0.28" strokeDasharray="1.8 1.2" />
+          {MATRIX_TICKS.map((deg) => (
+            <line
+              key={deg}
+              x1="50"
+              y1="35.6"
+              x2="50"
+              y2={deg % 30 === 0 ? '34.2' : '34.8'}
+              stroke={deg % 30 === 0 ? 'rgba(255,255,255,0.5)' : 'rgba(20,24,30,0.55)'}
+              strokeWidth={deg % 30 === 0 ? '0.42' : '0.26'}
+              transform={`rotate(${deg} 50 50)`}
+            />
+          ))}
+        </svg>
+      </div>
+
+      {/* 同心微沟槽 + 各向异性柔光箱领结高光与虹彩衍射（固定于观察者光源方向） */}
+      <div className="optical-disc-grooves" aria-hidden="true" />
+      <div className="optical-disc-sheen" aria-hidden="true" />
+
+      {/* 镜面夹持金属环（固定金属反射） */}
+      <div className="optical-disc-mirror-ring" aria-hidden="true" />
+
+      {/* 透明聚碳酸酯内叠环 */}
+      <div className="optical-disc-clear-ring" aria-hidden="true" />
+
+      {/* 中心 15mm 轴孔：托盘态为 12 齿注塑透明菊花卡扣，游离态为中空倒角孔 */}
+      {seated ? (
+        <svg
+          className="optical-rosette-svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="rosetteRim" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.92)" />
+              <stop offset="45%" stopColor="rgba(182,192,206,0.68)" />
+              <stop offset="100%" stopColor="rgba(22,26,34,0.88)" />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="10.4" fill="rgba(8,10,14,0.92)" stroke="rgba(255,255,255,0.48)" strokeWidth="0.8" />
+          <circle cx="50" cy="50" r="8.2" fill="rgba(18,22,28,0.9)" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5" />
+          {ROSETTE_TEETH.map((deg) => (
+            <path
+              key={deg}
+              d="M48.4 40.6 L51.6 40.6 L50.9 45.4 L49.1 45.4 Z"
+              fill="url(#rosetteRim)"
+              stroke="rgba(255,255,255,0.55)"
+              strokeWidth="0.25"
+              transform={`rotate(${deg} 50 50)`}
+            />
+          ))}
+          <circle cx="50" cy="50" r="4.4" fill="#040507" stroke="rgba(255,255,255,0.34)" strokeWidth="0.55" />
+        </svg>
+      ) : (
+        <div className="optical-disc-hole-open" aria-hidden="true" />
+      )}
+
+      {/* 外沿 1.5px 透明聚碳酸酯倒角反光边 */}
+      <div className="optical-disc-rim" aria-hidden="true" />
+    </div>
+  );
+}
+
+/**
+ * 写实注塑透明聚碳酸酯 3D 碟片盒单元：
+ * - 非 compact 模式下启用 14px 真实 3D 挤出透明亚克力厚边（四面侧壁 + 后托盘凹槽 + 前盖铰链销与限位凸点）；
+ * - 零 backdrop-filter，保证 120fps 对角线巡航与爆炸动画丝滑流畅。
+ */
 export function JewelCaseVisual({
   item,
   imageProxyMode,
@@ -427,52 +569,59 @@ export function JewelCaseVisual({
   active?: boolean;
   compact?: boolean;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  useEffect(() => setImgFailed(false), [item.cover, imageProxyMode, customImageProxy]);
-
   return (
     <div className={cn('jewel-case', active && 'is-active', compact && 'is-compact')}>
-      {/* 左侧透明压纹盒脊（Spine） */}
-      <div className="jewel-spine" aria-hidden="true">
-        <span className="jewel-spine-code">{item.code}</span>
-        <span className="jewel-spine-title">{item.title}</span>
-      </div>
+      {!compact && (
+        <>
+          {/* 后托盘背板 (-7px) */}
+          <div className="jewel-back-plate" aria-hidden="true" />
+          {/* 14px 四面透明亚克力挤出厚边 */}
+          <div className="jewel-edge jewel-edge-right" aria-hidden="true" />
+          <div className="jewel-edge jewel-edge-left" aria-hidden="true" />
+          <div className="jewel-edge jewel-edge-top" aria-hidden="true" />
+          <div className="jewel-edge jewel-edge-bottom" aria-hidden="true" />
+        </>
+      )}
 
-      {/* 内部托盘 + 120mm 电影碟片 */}
-      <div className="jewel-tray">
-        {/* 四角透明塑料卡扣 */}
-        <span className="jewel-clip tl" aria-hidden="true" />
-        <span className="jewel-clip tr" aria-hidden="true" />
-        <span className="jewel-clip bl" aria-hidden="true" />
-        <span className="jewel-clip br" aria-hidden="true" />
+      {/* 内部托盘层 (-1px) */}
+      <div className="jewel-body">
+        {/* 左侧透明压纹盒脊（Spine） */}
+        <div className="jewel-spine" aria-hidden="true">
+          <span className="jewel-spine-code">{item.code}</span>
+          <span className="jewel-spine-title">{item.title}</span>
+        </div>
 
-        {/* 旋转光碟/胶片盘本体 */}
-        <div className="jewel-disc">
-          {item.cover && !imgFailed ? (
-            <SmartImage
-              url={item.cover}
-              mode={imageProxyMode}
-              customProxy={customImageProxy}
-              alt={item.title}
-              className="jewel-disc-art"
-              onExhausted={() => setImgFailed(true)}
-            />
-          ) : (
-            <div className="jewel-disc-fallback">
-              <span>{item.title.slice(0, 2)}</span>
-            </div>
-          )}
-          {/* 光碟彩虹衍射与微沟槽光泽 */}
-          <div className="jewel-disc-sheen" aria-hidden="true" />
-          {/* 中心精密金属转轴孔 */}
-          <div className="jewel-disc-hub" aria-hidden="true">
-            <div className="jewel-disc-hole" />
-          </div>
+        {/* 内部注塑托盘 + 120mm 压制光碟 */}
+        <div className="jewel-tray">
+          <div className="jewel-tray-well" aria-hidden="true" />
+          {/* 四角月牙形透明卡槽 */}
+          <span className="jewel-clip tl" aria-hidden="true" />
+          <span className="jewel-clip tr" aria-hidden="true" />
+          <span className="jewel-clip bl" aria-hidden="true" />
+          <span className="jewel-clip br" aria-hidden="true" />
+
+          <OpticalDiscVisual
+            title={item.title}
+            cover={item.cover}
+            code={item.code}
+            imageProxyMode={imageProxyMode}
+            customImageProxy={customImageProxy}
+            seated
+            className="jewel-disc-slot"
+          />
         </div>
       </div>
 
-      {/* 前置透明亚克力外盖反光层 */}
-      <div className="jewel-glass-glare" aria-hidden="true" />
+      {/* 前置透明亚克力盒盖 (+7px 形成真实玻璃视差) */}
+      <div className="jewel-front-lid" aria-hidden="true">
+        <span className="jewel-hinge-pin top" />
+        <span className="jewel-hinge-pin bottom" />
+        <span className="jewel-booklet-tab t1" />
+        <span className="jewel-booklet-tab t2" />
+        <span className="jewel-booklet-tab b1" />
+        <span className="jewel-booklet-tab b2" />
+        <div className="jewel-glass-glare" />
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { resolveSource, useAppStore } from '@/lib/store';
 import type { SearchResultItem, SourceConfig, VideoDetail } from '@/lib/types';
 import { buildWatchUrl, cn, validateSourceUrl } from '@/lib/utils';
 import type { AggregatedGroup } from './video-card';
-import { SmartImage } from './smart-image';
+import { OpticalDiscVisual } from './disc-drawer-stage';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
 import { useToast } from './toast';
@@ -108,7 +108,6 @@ export function DiscUnboxModal({
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState('');
   const [reversed, setReversed] = useState(false);
-  const [coverFailed, setCoverFailed] = useState(false);
 
   const activeSources = useMemo(() => {
     const seen = new Set<string>();
@@ -166,7 +165,6 @@ export function DiscUnboxModal({
     targetProgressRef.current = 0;
     setOpenProgress(0);
     setIsOpen(false);
-    setCoverFailed(false);
     setDetail(null);
     setError('');
     setReversed(false);
@@ -460,37 +458,30 @@ export function DiscUnboxModal({
                     <span>{code}</span>
                   </div>
                   <div className="unbox-base-tray">
+                    <div className="jewel-tray-well" aria-hidden="true" />
                     <span className="jewel-clip tl" aria-hidden="true" />
                     <span className="jewel-clip tr" aria-hidden="true" />
                     <span className="jewel-clip bl" aria-hidden="true" />
                     <span className="jewel-clip br" aria-hidden="true" />
 
-                    {/* 内部产品：120mm 电影碟片（盒盖打开后向前浮出并缓缓旋转） */}
+                    {/* 内部产品：写实 120mm 压制光学碟片（盒盖打开后向前浮出并缓缓旋转） */}
                     <div
-                      className={cn('unbox-disc', revealed && 'is-spinning')}
+                      className="unbox-disc"
                       style={{
                         transform: `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(12 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`,
                       }}
                     >
-                      {cover && !coverFailed ? (
-                        <SmartImage
-                          url={cover}
-                          mode={imageProxyMode}
-                          customProxy={customImageProxy}
-                          alt={title}
-                          className="jewel-disc-art"
-                          loading="eager"
-                          onExhausted={() => setCoverFailed(true)}
-                        />
-                      ) : (
-                        <div className="jewel-disc-fallback">
-                          <span>{title.slice(0, 2)}</span>
-                        </div>
-                      )}
-                      <div className="jewel-disc-sheen" aria-hidden="true" />
-                      <div className="jewel-disc-hub" aria-hidden="true">
-                        <div className="jewel-disc-hole" />
-                      </div>
+                      <OpticalDiscVisual
+                        title={title}
+                        cover={cover}
+                        code={code}
+                        imageProxyMode={imageProxyMode}
+                        customImageProxy={customImageProxy}
+                        seated={!revealed}
+                        spinning={revealed}
+                        eager
+                        className="w-full h-full"
+                      />
                     </div>
                   </div>
                 </div>
@@ -515,9 +506,13 @@ export function DiscUnboxModal({
                     }}
                     aria-hidden="true"
                   />
-                  {/* 左侧金属铰链轴扣 */}
+                  {/* 左侧金属铰链轴扣与注塑内页限位凸点 */}
                   <span className="unbox-hinge top" aria-hidden="true" />
                   <span className="unbox-hinge bottom" aria-hidden="true" />
+                  <span className="jewel-booklet-tab t1" aria-hidden="true" />
+                  <span className="jewel-booklet-tab t2" aria-hidden="true" />
+                  <span className="jewel-booklet-tab b1" aria-hidden="true" />
+                  <span className="jewel-booklet-tab b2" aria-hidden="true" />
 
                   {/* 盒盖表面印字（合上时像正版限定碟片盒封面） */}
                   <div className="unbox-lid-stamp" aria-hidden="true">
@@ -636,25 +631,16 @@ export function DiscUnboxModal({
 
               {/* 右侧独立实体旋转碟片展示 */}
               <div className="hidden md:flex items-center justify-center">
-                <div className={cn('unbox-showcase-disc', revealed && 'is-spinning')}>
-                  {cover && !coverFailed ? (
-                    <SmartImage
-                      url={cover}
-                      mode={imageProxyMode}
-                      customProxy={customImageProxy}
-                      alt={title}
-                      className="jewel-disc-art"
-                      onExhausted={() => setCoverFailed(true)}
-                    />
-                  ) : (
-                    <div className="jewel-disc-fallback">
-                      <span>{title.slice(0, 2)}</span>
-                    </div>
-                  )}
-                  <div className="jewel-disc-sheen" aria-hidden="true" />
-                  <div className="jewel-disc-hub" aria-hidden="true">
-                    <div className="jewel-disc-hole" />
-                  </div>
+                <div className="unbox-showcase-disc">
+                  <OpticalDiscVisual
+                    title={title}
+                    cover={cover}
+                    code={code}
+                    imageProxyMode={imageProxyMode}
+                    customImageProxy={customImageProxy}
+                    spinning={revealed}
+                    className="w-full h-full"
+                  />
                 </div>
               </div>
             </div>
@@ -677,8 +663,8 @@ export function DiscUnboxModal({
                         className={cn(
                           'px-3 py-1.5 rounded-lg text-xs border transition-all',
                           active
-                            ? 'bg-cyan-400/20 border-cyan-400/60 text-cyan-200 font-medium'
-                            : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white hover:border-white/25'
+                            ? 'bg-amber-400/20 border-amber-300/65 text-amber-100 font-medium'
+                            : 'bg-white/5 border-white/10 text-zinc-400 hover:text-amber-50 hover:border-amber-200/30'
                         )}
                       >
                         {cand.sourceName}
@@ -715,7 +701,7 @@ export function DiscUnboxModal({
                         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                           <path d="M8 5v14l11-7z" />
                         </svg>
-                        <span>装入放映机播放</span>
+                        <span>装入电视放映</span>
                       </button>
                       <button
                         type="button"

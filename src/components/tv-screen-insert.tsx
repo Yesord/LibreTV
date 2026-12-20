@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { OpticalDiscVisual } from '@/components/disc-drawer-stage';
 import { SmartImage } from '@/components/smart-image';
 import { useAppStore } from '@/lib/store';
 
@@ -221,27 +222,16 @@ export function TvScreenInsert({
             </div>
           </div>
 
-          {/* 飞入复古电视的 120mm 透明光碟 */}
+          {/* 飞入复古电视的写实 120mm 压制光学碟片 */}
           <div ref={discRef} className="tv-insert-disc" aria-hidden="true">
-            <div className="tv-insert-disc-inner">
-              {cover && !imgFailed ? (
-                <SmartImage
-                  url={cover}
-                  mode={imageProxyMode}
-                  customProxy={customImageProxy}
-                  alt=""
-                  loading="eager"
-                  className="w-full h-full object-cover"
-                  onExhausted={() => setImgFailed(true)}
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-amber-900 to-stone-950" />
-              )}
-              <div className="jewel-disc-sheen" />
-              <div className="jewel-disc-hub">
-                <div className="jewel-disc-hole" />
-              </div>
-            </div>
+            <OpticalDiscVisual
+              title={title}
+              cover={cover}
+              imageProxyMode={imageProxyMode}
+              customImageProxy={customImageProxy}
+              eager
+              className="w-full h-full shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+            />
           </div>
         </div>
       </div>
