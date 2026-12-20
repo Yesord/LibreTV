@@ -35,6 +35,18 @@ export type UnboxTarget =
 
 const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
 
+function stripHtmlTags(raw?: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .trim();
+}
+
 // 装饰性声波/胶片光学轨道高度（确定性分布，零随机数保证 SSR/Hydration 稳定）
 const WAVEFORM_BARS = Array.from({ length: 68 }, (_, i) => {
   const wave = Math.abs(Math.sin(i * 0.42) * 0.55 + Math.cos(i * 0.87) * 0.3 + Math.sin(i * 0.13) * 0.15);
@@ -468,7 +480,7 @@ export function DiscUnboxModal({
                     <div
                       className="unbox-disc"
                       style={{
-                        transform: `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(12 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`,
+                        transform: `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(4 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`,
                       }}
                     >
                       <OpticalDiscVisual
@@ -580,10 +592,10 @@ export function DiscUnboxModal({
           {/* 下半区：开盒后平滑展露的档案信息、旋转实体碟、片源切换与装片放映按钮 */}
           <div className={cn('unbox-reveal-body mt-7', revealed && 'is-revealed')}>
             {/* 左文右表 + 旋转完整光碟（精准致敬参考图 1 排版） */}
-            <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr_auto] gap-6 items-center pb-6 border-b border-white/10">
-              <div className="space-y-4">
-                <p className="text-sm text-zinc-300 leading-relaxed line-clamp-5">
-                  {info?.desc ||
+            <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_auto] gap-6 items-center pb-6 border-b border-white/10 min-w-0">
+              <div className="space-y-4 min-w-0">
+                <p className="text-sm text-zinc-300 leading-relaxed line-clamp-5 break-words">
+                  {stripHtmlTags(info?.desc) ||
                     (searchingSources
                       ? '正在从放映室后台已启用的点播源中为您匹配最佳清晰度片源...'
                       : '将此碟片/胶卷盒装入放映机，即可在无广告私人影厅中即刻放映。')}
@@ -612,12 +624,12 @@ export function DiscUnboxModal({
               </div>
 
               {/* 瑞士风细线参数表 */}
-              <div className="divide-y divide-white/10 text-xs">
+              <div className="divide-y divide-white/10 text-xs min-w-0 overflow-hidden">
                 {metaRows.length > 0 ? (
                   metaRows.slice(0, 6).map(([k, v]) => (
-                    <div key={k} className="py-1.5 flex items-baseline justify-between gap-4">
+                    <div key={k} className="py-1.5 flex items-baseline justify-between gap-4 min-w-0">
                       <span className="text-zinc-500 shrink-0">{k}</span>
-                      <span className="text-zinc-200 text-right truncate" title={v}>
+                      <span className="text-zinc-200 text-right truncate min-w-0" title={v}>
                         {v}
                       </span>
                     </div>

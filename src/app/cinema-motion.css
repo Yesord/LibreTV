@@ -1962,7 +1962,7 @@ html:not(.dark) .disc-shelf-card {
     8px 0 24px -10px rgba(0, 0, 0, 0.75);
   touch-action: none;
   cursor: grab;
-  z-index: 12;
+  z-index: 20;
   will-change: transform;
 }
 
@@ -2018,7 +2018,7 @@ html:not(.dark) .disc-shelf-card {
 /* Tactile Side Pull-Tab Latch (拉片) */
 .unbox-pull-tab {
   position: absolute;
-  right: -18px;
+  left: calc(100% + 2px);
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -2034,7 +2034,7 @@ html:not(.dark) .disc-shelf-card {
     0 0 18px rgba(251, 191, 36, 0.25);
   color: #fde68a;
   white-space: nowrap;
-  z-index: 16;
+  z-index: 28;
   animation: pullTabNudge 2.4s ease-in-out infinite;
 }
 
