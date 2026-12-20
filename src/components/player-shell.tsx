@@ -1067,15 +1067,15 @@ export function PlayerShell({
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" style={{ WebkitTouchCallout: 'none' }} />
       {showPoster && !error && (
-        <div
-          className="absolute inset-0 bg-black pointer-events-none"
-          style={{
-            backgroundImage: 'url(/player-poster.png)',
-            backgroundSize: 'contain',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-          }}
-        />
+        <div className="retro-player-standby" aria-hidden="true">
+          <div className="painterly-crt-scanlines" />
+          <div className="painterly-crt-vignette" />
+          <div className="retro-standby-core">
+            <span className="retro-standby-brand">NOLENTV</span>
+            <span className="retro-standby-line" />
+            <span className="retro-standby-sub">SIGNAL TUNING · ANALOG CRT</span>
+          </div>
+        </div>
       )}
       {!error && skipPrompt && (
         <button

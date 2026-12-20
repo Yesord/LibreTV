@@ -272,15 +272,21 @@ function WatchContent() {
 
   if (!source) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center max-w-md admin-panel-card rounded-2xl p-6">
-          <h1 className="text-content font-semibold mb-2">点播源未启用或已失效</h1>
-          <p className="text-sm text-muted mb-5">
+      <div className="retro-watch-page min-h-screen flex items-center justify-center px-4">
+        <div className="retro-watch-backdrop" aria-hidden="true" />
+        <div className="retro-watch-grain" aria-hidden="true" />
+        <div className="relative z-10 text-center max-w-md retro-tuner-deck p-6">
+          <span className="retro-tuner-rivet tl" aria-hidden="true" />
+          <span className="retro-tuner-rivet tr" aria-hidden="true" />
+          <span className="retro-tuner-rivet bl" aria-hidden="true" />
+          <span className="retro-tuner-rivet br" aria-hidden="true" />
+          <h1 className="text-amber-50 font-semibold mb-2">点播源未启用或已失效</h1>
+          <p className="text-sm text-amber-100/65 mb-5">
             该影片来自点播源「{sourceKey}」，请前往后台管理启用对应片源或返回片库重新抽片。
           </p>
           <div className="flex items-center justify-center gap-2">
-            <Link href="/" className="btn-primary btn-sm">返回片库抽屉</Link>
-            <Link href="/admin" className="btn-ghost btn-sm">片源管理后台</Link>
+            <Link href="/" className="retro-btn is-primary">返回观影台</Link>
+            <Link href="/admin" className="retro-btn">片源管理后台</Link>
           </div>
         </div>
       </div>
@@ -288,16 +294,33 @@ function WatchContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#04060b] text-zinc-100">
-      {/* 极简悬浮放映操作行（无传统不透明导航框） */}
-      <div className="max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center gap-2">
-        <Link href="/" className="room-hud-pill text-xs flex items-center gap-1.5">
-          <span>← 返回观影台</span>
+    <div className="retro-watch-page min-h-screen flex flex-col">
+      {/* 全屏贴近复古电视机并穿入屏幕的 120fps rAF 过场 */}
+      {showInsert && (
+        <TvScreenInsert
+          title={videoTitle}
+          cover={coverUrl}
+          episodeLabel={episodes.length > 0 ? `CH ${String(currentIndex + 1).padStart(2, '0')}` : '35MM'}
+          replayKey={`${sourceKey}:${vodId || directUrl}:${insertReplayNonce}`}
+          onComplete={() => setShowInsert(false)}
+        />
+      )}
+
+      {/* 贴近复古书房电视区域的暖调暗景背景与微颗粒 */}
+      <div className="retro-watch-backdrop" aria-hidden="true" />
+      <div className="retro-watch-grain" aria-hidden="true" />
+
+      {/* 极简复古胡桃木/黄铜顶部操控条 */}
+      <header className="relative z-10 max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center gap-2">
+        <Link href="/" className="retro-btn flex items-center gap-1.5">
+          <span>← 返回</span>
         </Link>
         <div className="min-w-0 flex items-center gap-2 px-2">
-          <span className="cinema-screen-dot shrink-0" />
-          <h1 className="text-sm font-medium text-white truncate max-w-[220px] sm:max-w-md">{videoTitle}</h1>
-          <span className="hidden sm:inline font-mono text-[10px] tracking-[0.16em] text-amber-200/80 shrink-0">
+          <span className="retro-pilot-lamp shrink-0" aria-hidden="true" />
+          <h1 className="text-sm sm:text-[15px] font-semibold text-amber-50 truncate max-w-[220px] sm:max-w-md tracking-wide">
+            {videoTitle}
+          </h1>
+          <span className="hidden sm:inline font-mono text-[10px] tracking-[0.18em] text-amber-200/70 shrink-0 uppercase">
             {source.name}
             {episodes.length > 0 && ` · REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`}
           </span>
@@ -306,17 +329,24 @@ function WatchContent() {
         <div className="ml-auto flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
-            className="room-hud-pill text-[11px]"
+            className="retro-btn"
             onClick={() => {
               setInsertReplayNonce((n) => n + 1);
               setShowInsert(true);
             }}
           >
-            重播装片入屏
+            重播入屏
           </button>
           <button
             type="button"
-            className="room-hud-pill text-[11px]"
+            className="retro-btn"
+            onClick={() => setSwitchOpen(true)}
+          >
+            切换线路
+          </button>
+          <button
+            type="button"
+            className="retro-btn"
             onClick={() => {
               if (!currentUrl) return;
               enqueueDownload({
@@ -328,116 +358,121 @@ function WatchContent() {
           >
             下载本集
           </button>
-          <button
-            type="button"
-            className="room-hud-pill text-[11px]"
-            onClick={() => setSwitchOpen(true)}
-          >
-            切换线路
-          </button>
         </div>
-      </div>
+      </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pb-6 pt-1">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-4">
-          <div>
-            <div ref={playerFrameRef} className="relative aspect-video bg-black rounded-xl overflow-hidden cinema-player-stage">
-              {showInsert && (
-                <TvScreenInsert
-                  title={videoTitle}
-                  cover={coverUrl}
-                  episodeLabel={episodes.length > 0 ? `REEL ${String(currentIndex + 1).padStart(2, '0')}` : '35MM'}
-                  replayKey={`${sourceKey}:${vodId || directUrl}:${insertReplayNonce}`}
-                  onComplete={() => setShowInsert(false)}
-                />
-              )}
-              {currentUrl ? (
-                <PlayerShell
-                  url={currentUrl}
-                  title={videoTitle}
-                  adFilter={store.adFilter}
-                  autoplayNext={store.autoplayNext}
-                  skipMark={skipMark}
-                  autoSkipSegments={store.autoSkipSegments}
-                  volumeBoost={store.volumeBoost}
-                  miniProgressBar={store.miniProgressBar}
-                  pendingStart={pendingStart}
-                  onPendingStart={setPendingStart}
-                  onPlayerApi={(api) => { playerApiRef.current = api; }}
-                  onRecordSegment={handleRecordSegment}
-                  episodeKey={`${sourceKey}:${vodId}:${currentIndex}`}
-                  nextUrl={currentIndex + 1 < episodes.length ? episodes[currentIndex + 1] : undefined}
-                  nextEpisodeKey={currentIndex + 1 < episodes.length ? `${sourceKey}:${vodId}:${currentIndex + 1}` : undefined}
-                  getRestorePosition={getRestorePosition}
-                  onTimeUpdate={handleProgress}
-                  onPause={handleProgress}
-                  onEnded={handleEnded}
-                  hasPrevEpisode={currentIndex > 0}
-                  hasNextEpisode={episodes.length > 0 && currentIndex < episodes.length - 1}
-                  onPrevEpisode={() => goEpisode(currentIndex - 1)}
-                  onNextEpisode={() => goEpisode(currentIndex + 1)}
-                  onQuality={(height) => {
-                    // 播放实测是最权威的画质来源，回写后搜索列表里该「源 + 影片」直接显示
-                    if (!sourceKey || !vodId) return;
-                    useAppStore.getState().setQuality({
-                      [qualityKey(sourceKey, vodId)]: { height, from: 'play', timestamp: Date.now() },
-                    });
-                  }}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  {detailQuery.isLoading ? (
-                    <Spinner size="lg" />
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 pb-8 pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_286px] gap-5 items-start">
+          {/* 1970s 油润胡桃木复古 CRT 电视机框（无 transform，确保 ArtPlayer 全屏正常） */}
+          <div className="min-w-0">
+            <div className="retro-tv-cabinet">
+              <div className="retro-tv-bezel">
+                <div ref={playerFrameRef} className="relative aspect-video bg-[#080605] rounded-[12px] overflow-hidden">
+                  {currentUrl ? (
+                    <PlayerShell
+                      url={currentUrl}
+                      title={videoTitle}
+                      adFilter={store.adFilter}
+                      autoplayNext={store.autoplayNext}
+                      skipMark={skipMark}
+                      autoSkipSegments={store.autoSkipSegments}
+                      volumeBoost={store.volumeBoost}
+                      miniProgressBar={store.miniProgressBar}
+                      pendingStart={pendingStart}
+                      onPendingStart={setPendingStart}
+                      onPlayerApi={(api) => { playerApiRef.current = api; }}
+                      onRecordSegment={handleRecordSegment}
+                      episodeKey={`${sourceKey}:${vodId}:${currentIndex}`}
+                      nextUrl={currentIndex + 1 < episodes.length ? episodes[currentIndex + 1] : undefined}
+                      nextEpisodeKey={currentIndex + 1 < episodes.length ? `${sourceKey}:${vodId}:${currentIndex + 1}` : undefined}
+                      getRestorePosition={getRestorePosition}
+                      onTimeUpdate={handleProgress}
+                      onPause={handleProgress}
+                      onEnded={handleEnded}
+                      hasPrevEpisode={currentIndex > 0}
+                      hasNextEpisode={episodes.length > 0 && currentIndex < episodes.length - 1}
+                      onPrevEpisode={() => goEpisode(currentIndex - 1)}
+                      onNextEpisode={() => goEpisode(currentIndex + 1)}
+                      onQuality={(height) => {
+                        if (!sourceKey || !vodId) return;
+                        useAppStore.getState().setQuality({
+                          [qualityKey(sourceKey, vodId)]: { height, from: 'play', timestamp: Date.now() },
+                        });
+                      }}
+                    />
                   ) : (
-                    <p className="text-faint text-sm">
-                      {detailQuery.isError ? '视频加载失败，请尝试其他资源' : '无可用播放地址'}
-                    </p>
+                    <div className="w-full h-full flex items-center justify-center bg-[#0c0907]">
+                      {detailQuery.isLoading ? (
+                        <Spinner size="lg" />
+                      ) : (
+                        <p className="text-amber-100/60 text-sm font-mono tracking-wider">
+                          {detailQuery.isError ? '信号中断，请切换线路' : '暂无可用信号'}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* 操作栏 */}
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button
-                className="btn-ghost btn-sm"
-                disabled={currentIndex <= 0}
-                onClick={() => goEpisode(currentIndex - 1)}
-              >
-                上一集
-              </button>
-              <button
-                className="btn-ghost btn-sm"
-                disabled={episodes.length === 0 || currentIndex >= episodes.length - 1}
-                onClick={() => goEpisode(currentIndex + 1)}
-              >
-                下一集
-              </button>
-              <button
-                className={cn('btn-ghost btn-sm', skipPanelOpen && 'bg-chip text-content')}
-                aria-expanded={skipPanelOpen}
-                aria-haspopup="dialog"
-                onClick={() => setSkipPanelOpen((v) => !v)}
-                title={
-                  markedCount > 0
-                    ? `本剧已标记 ${markedCount} 段${skipMark?.enabled === false ? '（本剧跳过已关闭）' : ''}`
-                    : '标记片头 / 中段 / 片尾，供本剧各集自动跳过'
-                }
-              >
-                跳过标记{markedCount > 0 ? ` (${markedCount})` : ''}
-                {markedCount > 0 && skipMark?.enabled === false && (
-                  <span className="ml-1 inline-block size-1.5 rounded-full bg-faint" aria-label="本剧跳过已关闭" />
-                )}
-              </button>
-              <label className="flex items-center gap-1.5 text-xs text-muted ml-auto cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="h-3.5 w-3.5 accent-[#2563eb]"
-                  checked={store.autoplayNext}
-                  onChange={(e) => store.updateSettings({ autoplayNext: e.target.checked })}
-                />
-                自动连播
-              </label>
+              {/* 电视下沿木质/黄铜实体操控面板 */}
+              <div className="retro-tv-chin">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-amber-200/85 shrink-0">
+                    <span className="retro-pilot-lamp" aria-hidden="true" />
+                    ON AIR
+                  </span>
+                  <span className="retro-brass-plate hidden sm:inline-flex">
+                    NOLENTV · MARK IV
+                  </span>
+                  <span className="retro-speaker-grille hidden md:block" aria-hidden="true" />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                  <button
+                    type="button"
+                    className="retro-btn"
+                    disabled={currentIndex <= 0}
+                    onClick={() => goEpisode(currentIndex - 1)}
+                  >
+                    上一集
+                  </button>
+                  <button
+                    type="button"
+                    className="retro-btn"
+                    disabled={episodes.length === 0 || currentIndex >= episodes.length - 1}
+                    onClick={() => goEpisode(currentIndex + 1)}
+                  >
+                    下一集
+                  </button>
+                  <button
+                    type="button"
+                    className={cn('retro-btn', skipPanelOpen && 'is-primary')}
+                    aria-expanded={skipPanelOpen}
+                    aria-haspopup="dialog"
+                    onClick={() => setSkipPanelOpen((v) => !v)}
+                    title={
+                      markedCount > 0
+                        ? `本剧已标记 ${markedCount} 段${skipMark?.enabled === false ? '（本剧跳过已关闭）' : ''}`
+                        : '标记片头 / 中段 / 片尾，供本剧各集自动跳过'
+                    }
+                  >
+                    跳过标记{markedCount > 0 ? ` (${markedCount})` : ''}
+                    {markedCount > 0 && skipMark?.enabled !== false && (
+                      <span className="ml-1.5 inline-block size-1.5 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(251,191,36,0.9)]" aria-hidden />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={store.autoplayNext}
+                    onClick={() => store.updateSettings({ autoplayNext: !store.autoplayNext })}
+                    className={cn('retro-led-toggle', store.autoplayNext && 'is-on')}
+                  >
+                    <span className="retro-led-dot" aria-hidden="true" />
+                    <span>自动连播</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <SkipMarkPanel
@@ -461,28 +496,36 @@ function WatchContent() {
             />
           </div>
 
-          {/* 剧集侧栏 */}
-          <aside className="bg-surface-raised rounded-lg p-3 h-fit">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <h2 className="text-sm font-semibold text-content">
-                剧集列表{episodes.length > 0 && `（${episodes.length}）`}
-              </h2>
-              {/* 排列开关紧贴它所作用的列表：放在这里才看得出它管的是这一栏的顺序 */}
+          {/* 右侧 1970s Hi-Fi 频道调谐器 / 机械按键选集面板 */}
+          <aside className="retro-tuner-deck p-4 h-fit">
+            <span className="retro-tuner-rivet tl" aria-hidden="true" />
+            <span className="retro-tuner-rivet tr" aria-hidden="true" />
+            <span className="retro-tuner-rivet bl" aria-hidden="true" />
+            <span className="retro-tuner-rivet br" aria-hidden="true" />
+
+            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-200/15">
+              <div className="min-w-0">
+                <div className="font-mono text-[9.5px] tracking-[0.22em] text-amber-300/75 uppercase">
+                  CH TUNER{episodes.length > 0 && ` · ${String(episodes.length).padStart(2, '0')}`}
+                </div>
+                <h2 className="text-sm font-semibold text-amber-50 mt-0.5">剧集调谐</h2>
+              </div>
               {episodes.length > 1 && (
                 <button
-                  className="btn-ghost btn-sm shrink-0"
+                  type="button"
+                  className="retro-btn !py-1 !px-2.5 !text-[11px] shrink-0"
                   onClick={() => setReversed((v) => !v)}
                   aria-label={reversed ? '切换为正序排列' : '切换为倒序排列'}
-                  title="调整剧集列表的排列顺序"
                 >
                   <Icon
                     name="arrowDown"
-                    className={cn('w-3.5 h-3.5 transition-transform', reversed && 'rotate-180')}
+                    className={cn('w-3 h-3 transition-transform', reversed && 'rotate-180')}
                   />
-                  {reversed ? '正序排列' : '倒序排列'}
+                  {reversed ? '正序' : '倒序'}
                 </button>
               )}
             </div>
+
             {episodes.length === 0 ? (
               detailQuery.isLoading ? (
                 <LoadingState />
@@ -490,7 +533,7 @@ function WatchContent() {
                 <EmptyState variant="plain" title={detailQuery.isError ? '获取剧集失败' : '暂无剧集信息'} />
               )
             ) : (
-              <div className="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-4 gap-1.5 max-h-[65vh] overflow-y-auto scrollbar-thin pr-1">
+              <div className="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-4 gap-2 max-h-[62vh] overflow-y-auto scrollbar-thin pr-1">
                 {orderedEpisodes.map((realIndex) => (
                   <EpisodeButton
                     key={realIndex}
@@ -501,8 +544,9 @@ function WatchContent() {
                 ))}
               </div>
             )}
-            <p className="hidden md:block text-[10px] text-faint mt-3 leading-relaxed">
-              快捷键：空格 播放/暂停 · ←/→ 快退/快进 5s · ↑/↓ 音量 · F 全屏 · Alt+←/→ 切换集数
+
+            <p className="hidden md:block font-mono text-[9.5px] tracking-[0.06em] text-amber-100/40 mt-4 pt-3 border-t border-amber-200/10 leading-relaxed">
+              SPACE 播停 · ←/→ ±5s · ↑/↓ 音量 · F 全屏 · ALT+←/→ 切集
             </p>
           </aside>
         </div>
@@ -521,7 +565,7 @@ function WatchContent() {
   );
 }
 
-/** 集数按钮：激活时自动滚动进可视区（长剧列表） */
+/** 复古胶木机械按键选集按钮（当前集呈暖琥珀辉光管背光） */
 function EpisodeButton({ index, active, onClick }: { index: number; active: boolean; onClick: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -532,10 +576,11 @@ function EpisodeButton({ index, active, onClick }: { index: number; active: bool
   return (
     <button
       ref={ref}
-      className={cn('btn btn-sm !px-1', active ? 'episode-active' : 'btn-ghost')}
+      type="button"
+      className={cn('retro-ch-key', active && 'is-active')}
       onClick={onClick}
     >
-      {index + 1}
+      {String(index + 1).padStart(2, '0')}
     </button>
   );
 }
