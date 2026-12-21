@@ -282,20 +282,9 @@ function ProjectionRoomPage() {
         isModalOpen={isModalOpen}
       />
 
-      {/* 左上角极简控制（零多余导航栏文字） */}
-      <div className="fixed top-4 left-4 z-30 flex items-center gap-1.5 pointer-events-none">
-        {station === 'disc' && (
-          <button
-            type="button"
-            onClick={() => setStation('room')}
-            className="room-hud-pill pointer-events-auto !px-2.5 text-xs"
-            aria-label="返回复古书房"
-          >
-            ←
-          </button>
-        )}
-
-        {urlQuery && (
+      {/* 检索清除徽章（返回键由抽屉与绝区零舞台内置橘红斜切按钮统一承载） */}
+      {urlQuery && (
+        <div className="fixed top-4 left-44 z-30 flex items-center gap-1.5 pointer-events-none">
           <button
             type="button"
             onClick={() => {
@@ -308,8 +297,8 @@ function ProjectionRoomPage() {
             <span className="max-w-[120px] truncate">{urlQuery}</span>
             <Icon name="close" className="w-3 h-3" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* 右上角极简图标 */}
       <div className="fixed top-4 right-4 z-30 flex items-center gap-1.5">

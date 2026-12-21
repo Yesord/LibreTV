@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+/* eslint-disable @next/next/no-img-element */
 import { useAppStore } from '@/lib/store';
 import { SmartImage } from './smart-image';
 import { cn } from '@/lib/utils';
@@ -413,62 +414,27 @@ export function DiscDrawerStage({
   );
 }
 
-// 预烘焙镜面夹持环微蚀刻刻度与 12 齿中心菊花卡扣为静态 data-URI SVG 背景
-// （跨所有光碟共享一次 GPU 纹理缓存，彻底消除 12×52=624 个动态 SVG DOM 节点）
-const ROSETTE_TEETH = Array.from({ length: 12 }, (_, i) => i * 30);
-const MATRIX_TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
-
-const MATRIX_RING_BG = `url("data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<circle cx="50" cy="50" r="17.1" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="0.38"/>` +
-    `<circle cx="50" cy="50" r="15.2" fill="none" stroke="rgba(0,0,0,0.42)" stroke-width="0.32"/>` +
-    `<circle cx="50" cy="50" r="13.5" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="0.3" stroke-dasharray="1.8 1.2"/>` +
-    MATRIX_TICKS.map(
-      (deg) =>
-        `<line x1="50" y1="35.6" x2="50" y2="${deg % 30 === 0 ? '34.2' : '34.8'}" stroke="${
-          deg % 30 === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(20,24,30,0.58)'
-        }" stroke-width="${deg % 30 === 0 ? '0.44' : '0.28'}" transform="rotate(${deg} 50 50)"/>`
-    ).join('') +
-    `</svg>`
-)}")`;
-
-const ROSETTE_HUB_BG = `url("data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<defs><radialGradient id="r" cx="38%" cy="32%" r="65%">` +
-    `<stop offset="0%" stop-color="rgba(255,255,255,0.94)"/>` +
-    `<stop offset="45%" stop-color="rgba(182,192,206,0.72)"/>` +
-    `<stop offset="100%" stop-color="rgba(22,26,34,0.9)"/>` +
-    `</radialGradient></defs>` +
-    `<circle cx="50" cy="50" r="43" fill="rgba(8,10,14,0.94)" stroke="rgba(255,255,255,0.5)" stroke-width="3.2"/>` +
-    `<circle cx="50" cy="50" r="34" fill="rgba(18,22,28,0.92)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>` +
-    ROSETTE_TEETH.map(
-      (deg) =>
-        `<path d="M43.2 10.8 L56.8 10.8 L53.8 30.8 L46.2 30.8 Z" fill="url(#r)" stroke="rgba(255,255,255,0.58)" stroke-width="1" transform="rotate(${deg} 50 50)"/>`
-    ).join('') +
-    `<circle cx="50" cy="50" r="18.2" fill="#040507" stroke="rgba(255,255,255,0.36)" stroke-width="2.2"/>` +
-    `</svg>`
-)}")`;
-
 export interface OpticalDiscVisualProps {
   title: string;
   cover?: string;
   code?: string;
   imageProxyMode: 'direct' | 'proxy' | 'custom';
   customImageProxy: string;
-  /** 是否嵌在碟片盒托盘卡扣上（true 显示 12 齿透明中心菊花卡扣，false 显示中空倒角透孔） */
+  /** 是否嵌在铁皮胶卷盒托盘内（控制金属边缘阴影与中心轴孔样式） */
   seated?: boolean;
   /** 是否缓慢旋转 */
   spinning?: boolean;
   eager?: boolean;
+  /** 是否在卷盘中心贴覆圆形复古海报标签（默认 true，适合选片与转盘；false 显示纯金属方孔卷盘） */
+  showPosterHub?: boolean;
   className?: string;
 }
 
 /**
- * 写实压制 120mm 光学碟片单元（零 mix-blend-mode、零 mask-image、零动态 SVG DOM）：
- * - 拉丝铝金属基底 + 外沿 1.5px 透明聚碳酸酯倒角高光；
- * - 海报丝网印刷层 + 中心实体镜面夹持环叠加（替代昂贵径向 mask-image）；
- * - 共享静态 SVG data-URI 蚀刻矩阵刻度与 12 齿透明注塑菊花卡扣；
- * - 正常 alpha 合成同心微沟槽 + 双束各向异性柔光箱领结高光与虹彩衍射。
+ * 写实老式 35mm 多孔铁皮电影胶卷盘（零 mix-blend-mode、零 mask-image、零动态 SVG）：
+ * - 基于实拍级定制金属锈迹多孔卷盘贴图（6 大孔 + 6 小孔 + 6 内轴孔 + 中心方轴孔 + 紧绕黑亮 35mm 电影胶卷）；
+ * - 圆形纯 GPU 纹理裁切（border-radius: 50%），60–120fps 顺滑旋转；
+ * - 可选中心圆形复古胶片贴标展示影片海报，既一眼辨片又不遮挡周围真实多孔金属与黑胶卷。
  */
 export const OpticalDiscVisual = memo(function OpticalDiscVisual({
   title,
@@ -479,75 +445,71 @@ export const OpticalDiscVisual = memo(function OpticalDiscVisual({
   seated = false,
   spinning = false,
   eager = false,
+  showPosterHub = true,
   className,
 }: OpticalDiscVisualProps) {
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => setImgFailed(false), [cover, imageProxyMode, customImageProxy]);
 
   return (
-    <div className={cn('optical-disc', spinning && 'is-spinning', className)}>
-      {/* 金属反射基底 */}
-      <div className="optical-disc-metal" aria-hidden="true" />
-
-      {/* 可旋转层：丝网印刷海报 + 蚀刻镜面环编码 */}
+    <div
+      className={cn(
+        'optical-disc',
+        'film-reel-disc',
+        seated && 'is-seated',
+        spinning && 'is-spinning',
+        className
+      )}
+    >
+      {/* 可旋转层：写实锈迹多孔金属 35mm 胶卷盘 + 可选中心复古海报贴标 */}
       <div className="optical-disc-spin">
-        <div className="optical-disc-label">
-          {cover && !imgFailed ? (
-            <SmartImage
-              url={cover}
-              mode={imageProxyMode}
-              customProxy={customImageProxy}
-              alt={title}
-              loading={eager ? 'eager' : 'lazy'}
-              className="optical-disc-art"
-              onExhausted={() => setImgFailed(true)}
-            />
-          ) : (
-            <div className="optical-disc-fallback">
-              <span>{title.slice(0, 2)}</span>
-              {code && <small>{code}</small>}
-            </div>
-          )}
-        </div>
+        <img
+          src="/scenes/film-reel-metal.jpg"
+          alt=""
+          aria-hidden="true"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          className="film-reel-flange-img"
+        />
+
+        {/* 可选中心小圆标：保留外圈全部 12 孔与黑色胶卷，只在内圈呈现海报辨识度 */}
+        {showPosterHub && (
+          <div className="film-reel-poster-hub">
+            {cover && !imgFailed ? (
+              <SmartImage
+                url={cover}
+                mode={imageProxyMode}
+                customProxy={customImageProxy}
+                alt={title}
+                loading={eager ? 'eager' : 'lazy'}
+                className="film-reel-poster-img"
+                onExhausted={() => setImgFailed(true)}
+              />
+            ) : (
+              <div className="film-reel-poster-fallback">
+                <span>{title.slice(0, 2)}</span>
+                {code && <small>{code}</small>}
+              </div>
+            )}
+            {/* 中心复古放映机方孔轴套 */}
+            <div className="film-reel-spindle-square" aria-hidden="true" />
+          </div>
+        )}
       </div>
 
-      {/* 同心微沟槽 + 各向异性柔光箱领结高光与虹彩衍射（纯 alpha 合成，零混合模式） */}
-      <div className="optical-disc-sheen" aria-hidden="true" />
-
-      {/* 实心叠层镜面夹持金属环（直接覆盖海报中心，零 mask-image） */}
-      <div className="optical-disc-mirror-ring" aria-hidden="true" />
-
-      {/* 静态缓存的微蚀刻矩阵条纹层（叠在镜面夹持环之上，与碟片同轴） */}
-      <div
-        className="optical-disc-matrix"
-        style={{ backgroundImage: MATRIX_RING_BG }}
-        aria-hidden="true"
-      />
-
-      {/* 透明聚碳酸酯内叠环 */}
-      <div className="optical-disc-clear-ring" aria-hidden="true" />
-
-      {/* 中心 15mm 轴孔：托盘态为预烘焙 12 齿菊花卡扣，游离态为中空倒角孔 */}
-      {seated ? (
-        <div
-          className="optical-rosette-hub"
-          style={{ backgroundImage: ROSETTE_HUB_BG }}
-          aria-hidden="true"
-        />
-      ) : (
-        <div className="optical-disc-hole-open" aria-hidden="true" />
-      )}
-
-      {/* 外沿 1.5px 透明聚碳酸酯倒角反光边 */}
+      {/* 固定光源方向微弱金属光泽与倒角边（纯 alpha 合成） */}
+      <div className="film-reel-sheen" aria-hidden="true" />
       <div className="optical-disc-rim" aria-hidden="true" />
     </div>
   );
 });
 
 /**
- * 写实注塑透明聚碳酸酯碟片盒单元（扁平单层 GPU 缓存架构）：
- * - 以多层立体 box-shadow 与高光倒角条还原厚亚克力透明盒壁折射，
- *   消除 preserve-3d 七面 BSP 平面切割开销，锁定 60–120fps 丝滑巡航。
+ * 写实铁皮锈迹 35mm 电影胶卷盒单元（扁平单层 GPU 缓存架构）：
+ * - 左侧竖排铁皮盒脊（带金属铁丝搭扣锁 + 竖排手写粗黑墨字片名，精准还原老式电影铁盒）；
+ * - 右侧压纹铁皮盒面贴覆胶片档案海报 + 复古封箱胶条 + 工业编号印章；
+ * - 可选从盒侧半探出的旋转多孔金属 35mm 胶卷盘。
  */
 export const JewelCaseVisual = memo(function JewelCaseVisual({
   item,
@@ -564,49 +526,63 @@ export const JewelCaseVisual = memo(function JewelCaseVisual({
   compact?: boolean;
   eager?: boolean;
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => setImgFailed(false), [item.cover, imageProxyMode, customImageProxy]);
+
   return (
-    <div className={cn('jewel-case', active && 'is-active', compact && 'is-compact')}>
-      {/* 内部托盘层 */}
-      <div className="jewel-body">
-        {/* 左侧透明压纹盒脊（Spine） */}
-        <div className="jewel-spine" aria-hidden="true">
-          <span className="jewel-spine-code">{item.code}</span>
-          <span className="jewel-spine-title">{item.title}</span>
+    <div className={cn('jewel-case', 'film-canister-box', active && 'is-active', compact && 'is-compact')}>
+      {/* 左侧真实锈迹铁皮盒脊（带搭扣 + 竖排黑字） */}
+      <div className="film-canister-spine" aria-hidden="true">
+        <img
+          src="/scenes/film-canister-spine.jpg"
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          className="film-canister-tex"
+        />
+        <span className="film-canister-spine-ink">{item.title}</span>
+      </div>
+
+      {/* 右侧压纹铁皮盒面 + 档案海报贴纸 */}
+      <div className="film-canister-face">
+        <img
+          src="/scenes/film-canister-face.jpg"
+          alt=""
+          aria-hidden="true"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          className="film-canister-tex"
+        />
+
+        <div className="film-canister-poster-frame">
+          {item.cover && !imgFailed ? (
+            <SmartImage
+              url={item.cover}
+              mode={imageProxyMode}
+              customProxy={customImageProxy}
+              alt={item.title}
+              loading={eager ? 'eager' : 'lazy'}
+              className="film-canister-poster-img"
+              onExhausted={() => setImgFailed(true)}
+            />
+          ) : (
+            <div className="film-canister-poster-fallback">
+              <span>{item.title}</span>
+            </div>
+          )}
+          <span className="film-canister-tape tl" aria-hidden="true" />
+          <span className="film-canister-tape br" aria-hidden="true" />
         </div>
 
-        {/* 内部注塑托盘 + 120mm 压制光碟 */}
-        <div className="jewel-tray">
-          <div className="jewel-tray-well" aria-hidden="true" />
-          {/* 四角月牙形透明卡槽 */}
-          <span className="jewel-clip tl" aria-hidden="true" />
-          <span className="jewel-clip tr" aria-hidden="true" />
-          <span className="jewel-clip bl" aria-hidden="true" />
-          <span className="jewel-clip br" aria-hidden="true" />
-
-          <OpticalDiscVisual
-            title={item.title}
-            cover={item.cover}
-            code={item.code}
-            imageProxyMode={imageProxyMode}
-            customImageProxy={customImageProxy}
-            seated
-            eager={eager}
-            className="jewel-disc-slot"
-          />
+        <div className="film-canister-stamp" aria-hidden="true">
+          <span>{item.code}</span>
+          {item.badge && <span className="film-canister-stamp-badge">{item.badge}</span>}
         </div>
       </div>
 
-      {/* 前置透明亚克力盒盖 + 厚折射高光倒角 */}
-      <div className="jewel-front-lid" aria-hidden="true">
-        <span className="jewel-hinge-pin top" />
-        <span className="jewel-hinge-pin bottom" />
-        <span className="jewel-booklet-tab t1" />
-        <span className="jewel-booklet-tab t2" />
-        <span className="jewel-booklet-tab b1" />
-        <span className="jewel-booklet-tab b2" />
-        <div className="jewel-glass-glare" />
-      </div>
-      {!compact && <div className="jewel-acrylic-bevel" aria-hidden="true" />}
+      {!compact && <div className="film-canister-rim" aria-hidden="true" />}
     </div>
   );
 });

@@ -1189,67 +1189,278 @@ html:not(.dark) .disc-callout-line {
 }
 
 /* --------------------------------------------------------------------------
-   8b. Photorealistic Flat-Cached Clear-Polycarbonate Jewel Case & 120mm Disc
+   8b. Photorealistic Rusted-Steel 35mm Film Canister & Perforated Metal Reel
    -------------------------------------------------------------------------- */
-.jewel-case {
+.jewel-case,
+.film-canister-box {
   position: relative;
   width: 100%;
   height: 100%;
+  display: flex;
   transform-style: flat;
   contain: layout style paint;
   overflow: hidden;
-  border-radius: 6px;
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  border-radius: 5px;
+  background: #17191b;
+  border: 1.5px solid rgba(196, 174, 146, 0.42);
   box-shadow:
-    3px 0 0 rgba(220, 234, 248, 0.34),
-    6px 0 0 rgba(255, 255, 255, 0.14),
-    7px 0 1px rgba(255, 255, 255, 0.45),
-    0 22px 44px -10px rgba(0, 0, 0, 0.92);
+    4px 0 0 rgba(48, 36, 26, 0.92),
+    6px 0 0 rgba(164, 134, 102, 0.35),
+    0 24px 48px -12px rgba(0, 0, 0, 0.92);
 }
 
-.jewel-case.is-active {
-  border-color: rgba(253, 230, 148, 0.72);
+.jewel-case.is-active,
+.film-canister-box.is-active {
+  border-color: var(--zzz-accent, #D9F93D);
   box-shadow:
-    3px 0 0 rgba(253, 230, 180, 0.42),
-    6px 0 0 rgba(255, 245, 218, 0.2),
-    7px 0 1px rgba(253, 230, 148, 0.56),
-    0 26px 52px -12px rgba(0, 0, 0, 0.95),
-    0 0 32px -8px rgba(245, 192, 98, 0.42);
+    4px 0 0 rgba(48, 36, 26, 0.95),
+    6px 0 0 rgba(217, 249, 61, 0.42),
+    0 26px 56px -12px rgba(0, 0, 0, 0.95),
+    0 0 28px -8px var(--zzz-accent-glow, rgba(217, 249, 61, 0.34));
 }
 
 .jewel-case.is-compact {
-  overflow: hidden;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow:
-    0 12px 26px -10px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  border-radius: 6px;
+  border: 1px solid rgba(196, 174, 146, 0.34);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.85);
 }
 
-/* Crisp simulated acrylic side/top refraction rim without preserve-3d BSP splitting */
-.jewel-acrylic-bevel {
+.film-canister-spine {
+  position: relative;
+  width: 24%;
+  min-width: 28px;
+  height: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-right: 1.5px solid rgba(18, 14, 11, 0.92);
+  box-shadow: inset -2px 0 5px rgba(0, 0, 0, 0.65);
+}
+
+.film-canister-tex {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Vertical hand-brushed black ink Chinese title written right onto the rusted steel spine */
+.film-canister-spine-ink {
+  position: absolute;
+  top: 25%;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "Songti SC", "STSong", "Kaiti SC", "KaiTi", "PingFang SC", serif;
+  font-size: clamp(11px, 1.05vw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: rgba(16, 14, 12, 0.92);
+  text-shadow:
+    0 1px 0 rgba(210, 198, 178, 0.28),
+    0 0 2px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  pointer-events: none;
+}
+
+.film-canister-face {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11%;
+}
+
+.film-canister-poster-frame {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 2px solid rgba(235, 224, 200, 0.72);
+  background: #141210;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.78),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.film-canister-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.film-canister-poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #f3e4c4;
+  background: linear-gradient(145deg, #2b241d, #110e0c);
+}
+
+/* Archival kraft masking tape holding the poster onto the steel box */
+.film-canister-tape {
+  position: absolute;
+  width: 34px;
+  height: 10px;
+  background: rgba(234, 212, 162, 0.76);
+  border-top: 1px solid rgba(255, 248, 226, 0.5);
+  border-bottom: 1px solid rgba(80, 56, 28, 0.4);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.film-canister-tape.tl {
+  top: 4px;
+  left: -8px;
+  transform: rotate(-36deg);
+}
+
+.film-canister-tape.br {
+  bottom: 4px;
+  right: -8px;
+  transform: rotate(-36deg);
+}
+
+.film-canister-stamp {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(246, 236, 216, 0.9);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+}
+
+.film-canister-stamp-badge {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(14, 16, 20, 0.85);
+  border: 1px solid rgba(217, 249, 61, 0.55);
+  color: var(--zzz-accent, #D9F93D);
+}
+
+.film-canister-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
   pointer-events: none;
   z-index: 6;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.34) 0px,
-      transparent 3px,
-      transparent calc(100% - 7px),
-      rgba(255, 255, 255, 0.16) calc(100% - 7px),
-      rgba(255, 250, 238, 0.5) calc(100% - 2px),
-      rgba(255, 255, 255, 0.72) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.55) 0px,
-      transparent 4px,
-      transparent calc(100% - 3px),
-      rgba(255, 255, 255, 0.28) 100%
-    );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 244, 224, 0.38),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* Photorealistic Perforated Rusted-Steel 35mm Cinema Film Reel */
+.film-reel-disc {
+  background: #070809;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1.5px rgba(208, 192, 166, 0.38);
+}
+
+.film-reel-flange-img {
+  position: absolute;
+  inset: -2.2%;
+  width: 104.4%;
+  height: 104.4%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.film-reel-poster-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40%;
+  height: 40%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(196, 178, 150, 0.72);
+  box-shadow:
+    0 0 0 2px rgba(10, 12, 14, 0.85),
+    0 4px 12px rgba(0, 0, 0, 0.8);
+  background: #141210;
+}
+
+.film-reel-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.film-reel-poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #2c241b, #100d0b);
+  color: #f4e2c2;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.film-reel-spindle-square {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24%;
+  height: 24%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 2px;
+  background: #07080a;
+  border: 1.5px solid rgba(220, 206, 184, 0.78);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.film-reel-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 28deg,
+    rgba(255, 246, 224, 0.14) 0deg,
+    transparent 52deg,
+    transparent 172deg,
+    rgba(255, 232, 188, 0.12) 202deg,
+    transparent 255deg,
+    rgba(255, 246, 224, 0.14) 360deg
+  );
 }
 
 /* Interior tray + ribbed clear spine */
@@ -1846,26 +2057,28 @@ html:not(.dark) .disc-shelf-card {
   will-change: transform, opacity;
 }
 
-/* Box Base & Disc Tray */
+/* Box Base & Disc Tray (Weathered Steel Film Canister Base) */
 .unbox-base {
   position: absolute;
   inset: 0;
   display: flex;
-  border-radius: 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(145deg, rgba(24, 32, 48, 0.92) 0%, rgba(9, 13, 22, 0.98) 100%);
+  border-radius: 10px;
+  border: 1.5px solid rgba(192, 168, 136, 0.42);
+  background: linear-gradient(145deg, #22252a 0%, #101215 100%);
   box-shadow:
-    inset 0 2px 12px rgba(0, 0, 0, 0.72),
-    0 24px 52px -14px rgba(0, 0, 0, 0.92);
+    inset 0 2px 14px rgba(0, 0, 0, 0.85),
+    0 24px 52px -14px rgba(0, 0, 0, 0.94);
   transform-style: preserve-3d;
 }
 
 .unbox-base-spine {
-  width: 24px;
+  position: relative;
+  width: 28px;
   flex-shrink: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px 0 0 10px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(15, 23, 42, 0.85));
+  overflow: hidden;
+  border-right: 1.5px solid rgba(14, 12, 10, 0.9);
+  border-radius: 8px 0 0 8px;
+  background: #3d4348;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1873,10 +2086,13 @@ html:not(.dark) .disc-shelf-card {
 
 .unbox-base-spine span {
   writing-mode: vertical-rl;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  color: rgba(253, 230, 138, 0.75);
+  text-orientation: upright;
+  font-family: "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: rgba(14, 12, 10, 0.92);
+  text-shadow: 0 1px 0 rgba(220, 206, 184, 0.32);
 }
 
 .unbox-base-tray {
@@ -1894,7 +2110,7 @@ html:not(.dark) .disc-shelf-card {
   width: 96%;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.82);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.85);
   will-change: transform;
 }
 
@@ -1902,27 +2118,22 @@ html:not(.dark) .disc-shelf-card {
   to { transform: rotate(360deg); }
 }
 
-/* Hinged Transparent Polycarbonate Lid (transform-origin strictly on left hinge — zero backdrop-filter!) */
+/* Hinged Rusted-Steel 35mm Film Canister Lid (transform-origin strictly on left hinge!) */
 .unbox-lid {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 22px;
+  left: 26px;
   right: 0;
-  border-radius: 2px 12px 12px 2px;
+  border-radius: 2px 10px 10px 2px;
   transform-origin: left center;
   transform-style: preserve-3d;
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 48%,
-    rgba(148, 163, 184, 0.15) 100%
-  );
+  border: 1.5px solid rgba(202, 178, 144, 0.56);
+  background: #3b4248;
   box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.62),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.4),
-    8px 0 24px -10px rgba(0, 0, 0, 0.75);
+    inset 0 1px 2px rgba(255, 244, 224, 0.42),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    10px 0 28px -10px rgba(0, 0, 0, 0.88);
   touch-action: none;
   cursor: grab;
   z-index: 20;
@@ -1941,6 +2152,25 @@ html:not(.dark) .disc-shelf-card {
   pointer-events: none;
 }
 
+.unbox-lid-steel-tex {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.unbox-lid-poster-decal {
+  position: absolute;
+  inset: 14% 14% 18% 14%;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 2px solid rgba(235, 222, 198, 0.78);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
+  backface-visibility: hidden;
+}
+
 .unbox-lid-sheen {
   position: absolute;
   inset: -10% -35%;
@@ -1948,8 +2178,8 @@ html:not(.dark) .disc-shelf-card {
   background: linear-gradient(
     115deg,
     transparent 24%,
-    rgba(255, 255, 255, 0.34) 44%,
-    rgba(103, 232, 249, 0.14) 52%,
+    rgba(255, 246, 222, 0.26) 45%,
+    rgba(217, 249, 61, 0.1) 52%,
     transparent 70%
   );
   will-change: transform, opacity;
@@ -2964,87 +3194,142 @@ html:not(.dark) .admin-panel-card {
   box-shadow: none;
 }
 
-/* Beat 2: Open Walnut Drawer Filled Wall-to-Wall with Sideways Crystal Disc Cases (rAF-driven) */
+/* Scene 2: Interactive Open Walnut Drawer Packed Wall-to-Wall with Realistic Rusted-Steel 35mm Film Canisters */
 .painterly-focus-layer {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #000000;
+  background: #0c0907;
   z-index: 18;
   pointer-events: none;
   opacity: 0;
   will-change: opacity;
 }
 
+.painterly-focus-layer.is-interactive {
+  pointer-events: auto;
+  opacity: 1;
+}
+
 .painterly-focus-camera {
   position: absolute;
   inset: 0;
   transform-origin: 50% 42%;
-  transform: translate3d(0, -15%, 0) scale(0.86);
+  transform: translate3d(0, -14%, 0) scale(0.88);
   will-change: transform;
 }
 
+/* Trapezoid cavity clipping bottom/sides to walnut walls while giving headroom at top for hover lift */
 .painterly-focus-pack {
   position: absolute;
   inset: 0;
-  perspective: 1180px;
-  perspective-origin: 50% 34%;
-  clip-path: polygon(22.2% 17%, 77.2% 17%, 89.6% 58.2%, 10.2% 58.2%);
+  clip-path: polygon(19.5% 8%, 80.5% 8%, 90.4% 58.6%, 9.6% 58.6%);
   overflow: hidden;
   z-index: 10;
 }
 
-.drawer-side-case {
+.drawer-steel-canister {
   position: absolute;
-  width: clamp(66px, 7vw, 108px);
-  height: clamp(142px, 16vw, 242px);
+  width: clamp(54px, 5.7vw, 90px);
+  height: clamp(148px, 16.8vw, 260px);
   display: flex;
-  transform-style: flat;
-  border-radius: 3px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 250, 236, 0.48);
-  border-top: 2px solid rgba(255, 255, 255, 0.68);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(26, 22, 18, 0.72) 52%,
-    rgba(8, 6, 5, 0.94) 100%
-  );
-  box-shadow:
-    -8px 12px 24px rgba(0, 0, 0, 0.86),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 1px 0 1px rgba(255, 255, 255, 0.36);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  transform-origin: center bottom;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform;
 }
 
-.drawer-side-spine {
-  width: 25%;
-  height: 100%;
-  flex-shrink: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.38);
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.28) 0px,
-      rgba(255, 255, 255, 0.28) 1.5px,
-      rgba(10, 12, 16, 0.42) 1.5px,
-      rgba(10, 12, 16, 0.42) 4.2px
-    ),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.42), rgba(20, 16, 14, 0.68) 65%, rgba(255, 255, 255, 0.2));
-}
-
-.drawer-side-body {
+.drawer-canister-face {
   position: relative;
   flex: 1;
   height: 100%;
+  border-radius: 2px 1px 1px 2px;
   overflow: hidden;
-  background: linear-gradient(160deg, #27201a 0%, #0d0a08 100%);
+  border: 1px solid rgba(196, 174, 146, 0.45);
+  box-shadow:
+    -6px 10px 22px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 244, 224, 0.45);
+  background: #444a4f;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.drawer-side-art {
+.drawer-canister-tex {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.78;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.drawer-canister-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Vertical hand-brushed black ink Chinese title right on the weathered steel spine */
+.drawer-canister-ink {
+  position: absolute;
+  top: 25%;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "Songti SC", "STSong", "Kaiti SC", "KaiTi", "PingFang SC", serif;
+  font-size: clamp(12px, 1.32vw, 20px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: rgba(15, 13, 11, 0.92);
+  text-shadow:
+    0 1px 0 rgba(215, 202, 182, 0.26),
+    0 0 2px rgba(0, 0, 0, 0.32);
+  white-space: nowrap;
+  overflow: hidden;
+  max-height: 67%;
+  pointer-events: none;
+}
+
+/* Oxidized dark iron side thickness of each rectangular steel canister */
+.drawer-canister-edge {
+  width: 9px;
+  height: 98%;
+  margin-top: 1%;
+  flex-shrink: 0;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(
+    90deg,
+    #1c1815 0%,
+    #3f342a 48%,
+    #231d18 100%
+  );
+  border-top: 1px solid rgba(196, 174, 146, 0.32);
+  border-right: 1px solid rgba(10, 8, 6, 0.9);
+  pointer-events: none;
+}
+
+.drawer-steel-canister.is-hovered .drawer-canister-face,
+.drawer-steel-canister:focus-visible .drawer-canister-face {
+  border-color: #D9F93D;
+  box-shadow:
+    -6px 14px 28px rgba(0, 0, 0, 0.92),
+    0 0 0 2px rgba(217, 249, 61, 0.85),
+    0 0 26px rgba(217, 249, 61, 0.45);
+}
+
+.drawer-steel-canister.is-bursting .drawer-canister-face {
+  border-color: #ffffff;
+  box-shadow:
+    0 0 0 3px #D9F93D,
+    0 0 42px rgba(217, 249, 61, 0.92);
 }
 
 .painterly-cavity-charge {
@@ -3058,10 +3343,10 @@ html:not(.dark) .admin-panel-card {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 240, 196, 0.85) 0%,
-    rgba(245, 192, 102, 0.44) 36%,
-    rgba(103, 232, 249, 0.28) 58%,
-    transparent 76%
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(217, 249, 61, 0.56) 36%,
+    rgba(245, 158, 11, 0.28) 60%,
+    transparent 78%
   );
   opacity: 0;
   transform: scale(0.4);
@@ -3084,7 +3369,131 @@ html:not(.dark) .admin-panel-card {
   z-index: 16;
 }
 
-/* Beat 3: Single 1x DPR 2D Canvas Optical Burst (Zero DOM Style Recalc) */
+/* Interactive Open-Drawer HUD (ZZZ Red-Orange Back Button + Hovered Canister Tag + Drawer Switcher) */
+.drawer-hud-top-left {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-canister-callout {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%) skewX(-8deg);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(217, 249, 61, 0.55);
+  background: rgba(15, 17, 21, 0.92);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  max-width: min(560px, calc(100vw - 380px));
+}
+
+.drawer-canister-callout > * {
+  transform: skewX(8deg);
+}
+
+.drawer-callout-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #111317;
+  background: #D9F93D;
+  padding: 1px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.drawer-callout-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-callout-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11px;
+  color: #FACC15;
+  flex-shrink: 0;
+}
+
+.drawer-callout-cta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #D9F93D;
+  flex-shrink: 0;
+}
+
+.drawer-callout-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: rgba(244, 232, 206, 0.88);
+  white-space: nowrap;
+}
+
+.drawer-hud-bottom {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 15, 18, 0.9);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+}
+
+.drawer-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.72);
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.drawer-switch-pill:hover {
+  color: #ffffff;
+}
+
+.drawer-switch-pill.is-active {
+  background: #D9F93D;
+  color: #0e1013;
+}
+
+@media (max-width: 900px) {
+  .drawer-canister-callout {
+    top: 62px;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* Scene 2.5: Single 1x DPR 2D Canvas Kinetic Burst (Zero DOM Style Recalc) */
 .painterly-burst-canvas {
   position: fixed;
   inset: 0;
@@ -3094,17 +3503,18 @@ html:not(.dark) .admin-panel-card {
   z-index: 28;
 }
 
-/* Beat 4: Pure Black `#000` Diagonal DISC™ Ribbon Stage */
+/* Scene 3: Zenless Zone Zero (绝区零) × 35MM Film Vault Selection Stage */
 .disc-void-stage {
   position: fixed;
   inset: 0;
-  background: #000000;
+  background: #111317;
   z-index: 20;
   display: flex;
   flex-direction: column;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.28s ease;
+  will-change: transform, opacity;
 }
 
 .disc-void-stage.is-active {
@@ -3112,50 +3522,1104 @@ html:not(.dark) .admin-panel-card {
   pointer-events: auto;
 }
 
-.disc-void-wave-area {
+.zzz-vault-root {
   position: relative;
-  flex: 1;
   width: 100%;
-  perspective: 1850px;
-  perspective-origin: 50% 48%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 26% 45%, rgba(36, 40, 48, 0.45) 0%, transparent 56%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    #111317;
+  background-size: 100% 100%, 18px 18px, 100% 100%;
+  color: #f8fafc;
+}
+
+/* Background giant stencil watermark & angled industrial accent stripes */
+.zzz-vault-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.zzz-vault-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8vh 4vw;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(64px, 11vw, 152px);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.032);
+  transform: rotate(-7deg) scale(1.06);
+  user-select: none;
+}
+
+.zzz-stripe-band {
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  transform: skewX(-14deg);
+  transition: background-color 0.35s ease;
+}
+
+.zzz-stripe-1 {
+  left: 8%;
+  width: clamp(110px, 13vw, 195px);
+  background: var(--zzz-accent, #D9F93D);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 18vh 0;
+  opacity: 0.92;
+  box-shadow: 0 0 60px var(--zzz-accent-glow, rgba(217, 249, 61, 0.25));
+}
+
+.zzz-stripe-stencil {
+  writing-mode: vertical-rl;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: rgba(14, 16, 20, 0.72);
+}
+
+.zzz-stripe-2 {
+  left: calc(8% + clamp(110px, 13vw, 195px) + 14px);
+  width: 24px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--zzz-accent, #D9F93D) 0px,
+    var(--zzz-accent, #D9F93D) 14px,
+    #111317 14px,
+    #111317 26px
+  );
+  opacity: 0.85;
+}
+
+.zzz-stripe-3 {
+  left: calc(8% + clamp(110px, 13vw, 195px) + 52px);
+  width: 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ZZZ Top Chrome Bar */
+.zzz-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 190px 10px 18px;
+}
+
+.zzz-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Iconic ZZZ Skewed Red-Orange Back Button */
+.zzz-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  background: linear-gradient(180deg, #ff5b36 0%, #e03616 100%);
+  border: 2px solid #121418;
+  box-shadow:
+    0 4px 0 #090a0c,
+    0 8px 18px rgba(255, 77, 46, 0.35);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.zzz-back-btn > * {
+  transform: skewX(10deg);
+}
+
+.zzz-back-btn:hover {
+  filter: brightness(1.08);
+  transform: skewX(-10deg) translateY(-1px);
+}
+
+.zzz-back-arrow {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.zzz-loc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 22, 28, 0.9);
+  color: rgba(241, 245, 249, 0.9);
+  font-size: 12px;
+  font-weight: 700;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.zzz-loc-pill:hover {
+  border-color: var(--zzz-accent, #D9F93D);
+  background: rgba(30, 34, 42, 0.95);
+}
+
+.zzz-loc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zzz-accent, #D9F93D);
+  box-shadow: 0 0 8px var(--zzz-accent-glow, rgba(217, 249, 61, 0.7));
+}
+
+/* Top-Right Horizontal Cropped Drawer Switch Strip */
+.zzz-drawer-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 4px;
+}
+
+.zzz-drawer-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.zzz-drawer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  transform: skewX(-10deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(22, 25, 31, 0.88);
+  color: rgba(203, 213, 225, 0.76);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.zzz-drawer-chip > * {
+  transform: skewX(10deg);
+}
+
+.zzz-drawer-chip:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+.zzz-drawer-chip.is-active {
+  background: var(--zzz-accent, #D9F93D);
+  border-color: #0e1014;
+  color: #0e1014;
+}
+
+.zzz-drawer-chip-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  opacity: 0.78;
+}
+
+/* Asymmetric Split Main Stage */
+.zzz-main-grid {
+  position: relative;
+  z-index: 6;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+  gap: clamp(14px, 2.2vw, 32px);
+  padding: 8px clamp(16px, 2.6vw, 36px) 10px;
+  align-items: center;
+}
+
+/* LEFT: Realistic Steel Film Canister + Half-Emerged Spinning Perforated 35mm Metal Reel */
+.zzz-hero-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  gap: 18px;
+}
+
+@keyframes zzzHeroSnap {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(-22px, 6px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.zzz-hero-rig {
+  position: relative;
+  width: clamp(270px, 31vw, 410px);
+  height: clamp(220px, 25vw, 320px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  animation: zzzHeroSnap 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zzz-hero-reel-wrap {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: clamp(190px, 21vw, 274px);
+  height: clamp(190px, 21vw, 274px);
+  transform: translate3d(6%, -50%, 0);
+  transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+}
+
+.zzz-hero-rig.is-reel-focus .zzz-hero-reel-wrap {
+  transform: translate3d(-8%, -50%, 0) scale(1.09);
+  z-index: 6;
+}
+
+.zzz-hero-reel-orbit-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.zzz-hero-canister-btn {
+  position: relative;
+  z-index: 4;
+  width: clamp(192px, 21vw, 270px);
+  height: clamp(192px, 21vw, 270px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform: rotate(-3deg);
+  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zzz-hero-canister-btn:hover {
+  transform: rotate(-1.5deg) translateY(-5px) scale(1.03);
+}
+
+.zzz-hero-rig.is-reel-focus .zzz-hero-canister-btn {
+  transform: translate3d(-16px, 8px, 0) rotate(-6deg) scale(0.9);
+  opacity: 0.88;
+}
+
+.zzz-hero-canister-tag {
+  position: absolute;
+  left: -10px;
+  top: -12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  background: #111317;
+  border: 1.5px solid var(--zzz-accent, #D9F93D);
+  color: var(--zzz-accent, #D9F93D);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75);
+}
+
+.zzz-hero-caption {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: rgba(16, 18, 24, 0.9);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.75);
+}
+
+.zzz-hero-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zzz-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.zzz-tier-badge.tier-s {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #111317;
+}
+
+.zzz-tier-badge.tier-a {
+  background: linear-gradient(135deg, #c084fc, #7c3aed);
+  color: #ffffff;
+}
+
+.zzz-meta-chip {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.zzz-meta-chip.is-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+.zzz-meta-score {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--zzz-accent, #D9F93D);
+}
+
+.zzz-hero-title {
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zzz-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.zzz-primary-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 18px;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  background: var(--zzz-accent, #D9F93D);
+  border: 2px solid #0d0f13;
+  box-shadow: 0 4px 0 #090a0d, 0 10px 24px var(--zzz-accent-glow, rgba(217, 249, 61, 0.3));
+  color: #0e1014;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.zzz-primary-cta:hover {
+  transform: skewX(-10deg) translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.zzz-primary-cta-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: skewX(10deg);
+}
+
+.zzz-primary-cta-arrow {
+  font-size: 10px;
+}
+
+.zzz-step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  transform: skewX(-10deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: #1b1e26;
+  color: #f8fafc;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.zzz-step-btn:hover {
+  border-color: var(--zzz-accent, #D9F93D);
+  background: #252a35;
+}
+
+/* RIGHT: Interactive ZZZ Panel (Slanted Select Grid / 6-Slot Hexagonal Reel Turntable / Dossier) */
+.zzz-panel-stage {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
-  user-select: none;
-  cursor: grab;
+}
+
+.zzz-select-shell {
+  width: 100%;
+  height: min(560px, 100%);
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.zzz-slant-grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+  padding: 8px 12px 8px 8px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.zzz-slant-card {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border-radius: 8px;
+  transform: skewX(-6deg);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: #1a1d24;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zzz-slant-card:hover {
+  transform: skewX(-6deg) translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.zzz-slant-card.is-selected {
+  border-color: var(--zzz-accent, #D9F93D);
+  transform: skewX(-6deg) translateY(-4px) scale(1.03);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.85),
+    0 0 0 2px var(--zzz-accent, #D9F93D);
+  z-index: 4;
+}
+
+.zzz-slant-card-inner {
+  position: absolute;
+  inset: 0 -8px;
+  transform: skewX(6deg);
+  display: flex;
+}
+
+.zzz-card-mini-spine {
+  width: 16%;
+  min-width: 18px;
+  height: 100%;
+  flex-shrink: 0;
+  border-right: 1.5px solid #0e1013;
   overflow: hidden;
 }
 
-.disc-void-wave-area.is-dragging {
-  cursor: grabbing;
-}
-
-.disc-void-stage .disc-ruler-tick:not(.is-active) .disc-ruler-label {
-  opacity: 0;
-}
-
-.disc-void-bottom {
+.zzz-card-poster-wrap {
   position: relative;
-  z-index: 24;
-  width: min(1240px, 100%);
-  margin: 0 auto;
-  padding: 0 28px 26px;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+  background: #14171d;
 }
 
-.disc-void-footer {
-  margin-top: 0.7rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+.zzz-card-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.zzz-card-poster-fallback {
+  width: 100%;
+  height: 100%;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: #d4c4a4;
+  background: linear-gradient(135deg, #27221c, #111317);
 }
 
-@media (max-width: 767px) {
-  .disc-void-bottom {
-    padding: 0 16px 20px;
+.zzz-card-top-badges {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.zzz-card-idx {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(12, 14, 18, 0.88);
+  color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.zzz-card-tier {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+.zzz-card-tier.tier-s {
+  background: rgba(250, 204, 21, 0.92);
+  color: #111317;
+}
+
+.zzz-card-tier.tier-a {
+  background: rgba(168, 85, 247, 0.9);
+  color: #ffffff;
+}
+
+.zzz-card-bottom-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 18px 10px 6px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 12, 16, 0.94) 64%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.zzz-card-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zzz-card-open-hint {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--zzz-accent, #D9F93D);
+}
+
+/* Iconic Vertical Neon SELECT Rail on Far Right */
+.zzz-select-rail {
+  width: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--zzz-accent, #D9F93D);
+  border: 2px solid #0d0f13;
+  box-shadow: 0 8px 20px var(--zzz-accent-glow, rgba(217, 249, 61, 0.25));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  color: #0e1014;
+}
+
+.zzz-select-rail-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0e1014;
+}
+
+.zzz-select-rail-text {
+  writing-mode: vertical-rl;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.34em;
+}
+
+.zzz-select-rail-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+/* Tab 2: ZZZ Hexagonal 6-Slot 35mm Film Reel Turntable (Inspired directly by BV13zvKzCEex Equipment UI) */
+.zzz-turntable-shell {
+  width: 100%;
+  height: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.zzz-turntable-header {
+  width: min(520px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zzz-turntable-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.zzz-page-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #1b1f27;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.zzz-page-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(203, 213, 225, 0.72);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.zzz-page-pill.is-active {
+  background: var(--zzz-accent, #D9F93D);
+  color: #0e1014;
+}
+
+.zzz-hex-turntable {
+  position: relative;
+  width: min(460px, 92%, 62vh);
+  aspect-ratio: 1 / 1;
+}
+
+.zzz-hex-ring-bg {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle, rgba(30, 34, 44, 0.75) 0%, rgba(16, 18, 24, 0.92) 72%, transparent 100%);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.zzz-hex-spokes {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 1px dashed rgba(217, 249, 61, 0.22);
+  pointer-events: none;
+}
+
+.zzz-hex-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 39%;
+  height: 39%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  padding: 5px;
+  border: 3px solid var(--zzz-accent, #D9F93D);
+  background: #14171d;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.9),
+    0 0 30px var(--zzz-accent-glow, rgba(217, 249, 61, 0.3));
+  cursor: pointer;
+  z-index: 6;
+  transition: transform 0.22s ease;
+}
+
+.zzz-hex-core:hover {
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.zzz-hex-core-lens {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+}
+
+.zzz-hex-core-vignette {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.zzz-hex-core-pill {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--zzz-accent, #D9F93D);
+  background: #0e1014;
+  color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.zzz-hex-core-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zzz-accent, #D9F93D);
+}
+
+.zzz-orbit-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.zzz-orbit-slot:hover {
+  transform: translate(-50%, -50%) scale(1.09);
+  z-index: 8;
+}
+
+.zzz-orbit-slot.is-selected {
+  transform: translate(-50%, -50%) scale(1.12);
+  z-index: 9;
+}
+
+.zzz-orbit-reel-frame {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  padding: 3px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: #14171d;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zzz-orbit-slot.is-selected .zzz-orbit-reel-frame {
+  border-color: var(--zzz-accent, #D9F93D);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.9),
+    0 0 22px var(--zzz-accent-glow, rgba(217, 249, 61, 0.45));
+}
+
+.zzz-orbit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 112px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(14, 16, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1f5f9;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.zzz-orbit-slot.is-selected .zzz-orbit-pill {
+  border-color: var(--zzz-accent, #D9F93D);
+  background: var(--zzz-accent, #D9F93D);
+  color: #0e1014;
+}
+
+.zzz-orbit-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-weight: 900;
+  font-size: 9.5px;
+}
+
+.zzz-orbit-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tab 3: ZZZ Industrial Film Dossier Card (Inspired by ZZZ Base Stats panel) */
+.zzz-dossier-card {
+  width: min(540px, 100%);
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top: 4px solid var(--zzz-accent, #D9F93D);
+  background: rgba(18, 20, 26, 0.94);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+
+.zzz-dossier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zzz-dossier-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--zzz-accent, #D9F93D);
+}
+
+.zzz-dossier-title {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.zzz-dossier-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  transform: rotate(-6deg);
+  border: 2px solid var(--zzz-accent, #D9F93D);
+  background: #0e1014;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.zzz-dossier-emblem span {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--zzz-accent, #D9F93D);
+}
+
+.zzz-dossier-emblem small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  color: #94a3b8;
+  letter-spacing: 0.14em;
+}
+
+.zzz-dossier-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.zzz-dossier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 20px;
+  font-size: 12.5px;
+}
+
+.zzz-dossier-row:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.zzz-dossier-row span {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.zzz-dossier-row strong {
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zzz-dossier-footer {
+  padding: 16px 20px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ZZZ Bottom Bar: Perforated Filmstrip Mindscape Badge + 3-Segment Skewed Pill Dock */
+.zzz-bottom-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px clamp(16px, 2.6vw, 36px) 16px;
+}
+
+.zzz-filmstrip-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: #171a21;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+}
+
+.zzz-sprockets {
+  width: 14px;
+  height: 18px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--zzz-accent, #D9F93D) 0px,
+    var(--zzz-accent, #D9F93D) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+}
+
+.zzz-filmstrip-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #f8fafc;
+  letter-spacing: 0.08em;
+}
+
+.zzz-filmstrip-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--zzz-accent, #D9F93D);
+}
+
+/* 3-Segment Skewed ZZZ Pill Switcher (选片 | 胶卷 | 档案) */
+.zzz-tab-dock {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: #14171d;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+}
+
+.zzz-tab-btn {
+  padding: 7px 26px;
+  border-radius: 999px;
+  transform: skewX(-12deg);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: rgba(203, 213, 225, 0.72);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.zzz-tab-btn > span {
+  display: inline-block;
+  transform: skewX(12deg);
+}
+
+.zzz-tab-btn:hover {
+  color: #ffffff;
+}
+
+.zzz-tab-btn.is-active {
+  background: var(--zzz-accent, #D9F93D);
+  color: #0e1014;
+  box-shadow: 0 0 18px var(--zzz-accent-glow, rgba(217, 249, 61, 0.42));
+}
+
+@media (max-width: 1024px) {
+  .zzz-topbar {
+    padding: 12px 16px 8px;
+    flex-wrap: wrap;
+  }
+
+  .zzz-main-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    align-items: start;
+  }
+
+  .zzz-hero-rig {
+    width: min(300px, 84vw);
+    height: min(220px, 60vw);
+  }
+
+  .zzz-slant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .zzz-tab-btn {
+    padding: 7px 16px;
   }
 }
 

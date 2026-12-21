@@ -595,7 +595,11 @@ export function CinemaMotion() {
       const is3DHover = Boolean(el?.closest('[data-hover3d="true"]'));
       const isCard =
         is3DHover ||
-        Boolean(el?.closest('.card, .disc-jewel-slot, .disc-shelf-card, .unbox-lid, .unbox-pull-tab'));
+        Boolean(
+          el?.closest(
+            '.card, .disc-jewel-slot, .disc-shelf-card, .drawer-steel-canister, .zzz-slant-card, .zzz-orbit-slot, .zzz-hero-canister-btn, .unbox-lid, .unbox-pull-tab'
+          )
+        );
       const isInteractive = Boolean(el?.closest('a, button, label, [role="button"]'));
 
       const nextCard = !isNative && !isText && isCard;

@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,7 @@ import type { SearchResultItem, SourceConfig, VideoDetail } from '@/lib/types';
 import { buildWatchUrl, cn, validateSourceUrl } from '@/lib/utils';
 import type { AggregatedGroup } from './video-card';
 import { OpticalDiscVisual } from './disc-drawer-stage';
+import { SmartImage } from './smart-image';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
 import { useToast } from './toast';
@@ -474,7 +476,7 @@ export function DiscUnboxModal({
             <span>{code}</span>
             <span className="hidden sm:inline text-zinc-600">·</span>
             <span className="hidden sm:inline">
-              {isCaseRevealed ? 'CASE OPENED · DISC READY' : 'PULL TAB TO UNBOX'}
+              {isCaseRevealed ? 'CANISTER OPEN · 35MM REEL READY' : 'PULL CLASP TO UNBOX 35MM'}
             </span>
           </div>
 
@@ -514,19 +516,22 @@ export function DiscUnboxModal({
                   aria-hidden="true"
                 />
 
-                {/* 盒体托盘（Box Base） */}
-                <div className="unbox-base">
-                  <div className="unbox-base-spine" aria-hidden="true">
-                    <span>{code}</span>
+                {/* 铁皮胶卷盒底托（Box Base：老式锈迹铁皮盒脊 + 暗金属圆槽） */}
+                <div className="unbox-base is-steel-canister">
+                  <div className="unbox-base-spine is-steel" aria-hidden="true">
+                    <img
+                      src="/scenes/film-canister-spine.jpg"
+                      alt=""
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none"
+                    />
+                    <span className="relative z-10">{title.slice(0, 6)}</span>
                   </div>
                   <div className="unbox-base-tray">
                     <div className="jewel-tray-well" aria-hidden="true" />
-                    <span className="jewel-clip tl" aria-hidden="true" />
-                    <span className="jewel-clip tr" aria-hidden="true" />
-                    <span className="jewel-clip bl" aria-hidden="true" />
-                    <span className="jewel-clip br" aria-hidden="true" />
 
-                    {/* 内部产品：写实 120mm 压制光学碟片（盒盖打开后向前浮出并缓缓旋转） */}
+                    {/* 内部产品：写实 35mm 多孔锈迹金属电影胶卷盘（盒盖打开后向前浮出并缓缓旋转） */}
                     <div
                       ref={discWrapRef}
                       className="unbox-disc"
@@ -542,6 +547,7 @@ export function DiscUnboxModal({
                         customImageProxy={customImageProxy}
                         seated={!isCaseRevealed}
                         spinning={isCaseRevealed}
+                        showPosterHub
                         eager
                         className="w-full h-full"
                       />
@@ -549,10 +555,10 @@ export function DiscUnboxModal({
                   </div>
                 </div>
 
-                {/* 绕左侧真实铰链开启的透明盒盖（transform-origin: left center，ref 直驱） */}
+                {/* 绕左侧真实铰链开启的写实锈迹铁皮盒盖（transform-origin: left center，ref 直驱） */}
                 <div
                   ref={lidRef}
-                  className={cn('unbox-lid', isDraggingLid && 'is-dragging')}
+                  className={cn('unbox-lid is-steel-lid', isDraggingLid && 'is-dragging')}
                   style={{
                     transform: 'rotateY(0deg)',
                   }}
@@ -561,8 +567,29 @@ export function DiscUnboxModal({
                   onPointerUp={onLidPointerUp}
                   onPointerCancel={onLidPointerUp}
                 >
-                  {/* 盒盖正面玻璃光泽裁切层（GPU translate3d 滑动，零 background-position 重绘） */}
+                  {/* 铁皮盒盖锈迹质感贴图 + 贴覆的胶片档案海报 + 金属光泽裁切层 */}
                   <div className="unbox-lid-glass-clip" aria-hidden="true">
+                    <img
+                      src="/scenes/film-canister-face.jpg"
+                      alt=""
+                      decoding="async"
+                      draggable={false}
+                      className="unbox-lid-steel-tex"
+                    />
+                    {cover && (
+                      <div className="unbox-lid-poster-decal">
+                        <SmartImage
+                          url={cover}
+                          mode={imageProxyMode}
+                          customProxy={customImageProxy}
+                          alt={title}
+                          loading="eager"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="film-canister-tape tl" />
+                        <span className="film-canister-tape br" />
+                      </div>
+                    )}
                     <div
                       ref={lidSheenRef}
                       className="unbox-lid-sheen"
@@ -572,26 +599,22 @@ export function DiscUnboxModal({
                       }}
                     />
                   </div>
-                  {/* 左侧金属铰链轴扣与注塑内页限位凸点 */}
+                  {/* 左侧金属铰链轴扣 */}
                   <span className="unbox-hinge top" aria-hidden="true" />
                   <span className="unbox-hinge bottom" aria-hidden="true" />
-                  <span className="jewel-booklet-tab t1" aria-hidden="true" />
-                  <span className="jewel-booklet-tab t2" aria-hidden="true" />
-                  <span className="jewel-booklet-tab b1" aria-hidden="true" />
-                  <span className="jewel-booklet-tab b2" aria-hidden="true" />
 
-                  {/* 盒盖表面印字（合上时像正版限定碟片盒封面） */}
+                  {/* 铁皮盒盖表面工业印字 */}
                   <div className="unbox-lid-stamp" aria-hidden="true">
-                    <span>NOLENTV ARCHIVE</span>
+                    <span>35MM STEEL VAULT</span>
                     <span>{code}</span>
                   </div>
 
-                  {/* 右侧实物拉片（拖拽开启手柄） */}
+                  {/* 右侧实物铁丝搭扣拉片（拖拽开启手柄） */}
                   <div
                     className={cn('unbox-pull-tab', isCaseRevealed && 'is-open')}
                     role="button"
                     tabIndex={0}
-                    aria-label={isOpen ? '合上碟片盒盖' : '向左拖拽拉片或点击打开碟片盒'}
+                    aria-label={isOpen ? '合上铁皮胶卷盒盖' : '向左拖拽搭扣或点击打开铁皮胶卷盒'}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -601,7 +624,7 @@ export function DiscUnboxModal({
                   >
                     <span className="unbox-pull-grip" />
                     <span className="unbox-pull-hint">
-                      {isCaseRevealed ? '合盖' : '← 拉片开盒'}
+                      {isCaseRevealed ? '合盖' : '← 拉开铁盒搭扣'}
                     </span>
                   </div>
                 </div>
@@ -610,8 +633,8 @@ export function DiscUnboxModal({
 
             {/* 拖拽/开合进度提示条 */}
             <div className="mt-4 flex items-center gap-3 text-[11px] font-mono text-zinc-400">
-              <span>{isCaseRevealed ? '已开盒 · 碟片就绪' : '向左拖拽右侧拉片，或点击盒盖 / 按空格键开盒'}</span>
-              <span ref={progressTextRef} className="text-amber-300/90 tabular-nums">0%</span>
+              <span>{isCaseRevealed ? '铁盒已开 · 35MM 胶卷就绪' : '向左拖拽右侧铁盒搭扣，或点击盒盖 / 按空格键开盒'}</span>
+              <span ref={progressTextRef} className="text-[#D9F93D] tabular-nums">0%</span>
             </div>
 
             {/* 居中片名 + 副标 + 光学声波装饰（致敬参考图 1） */}
@@ -709,6 +732,7 @@ export function DiscUnboxModal({
                     code={code}
                     imageProxyMode={imageProxyMode}
                     customImageProxy={customImageProxy}
+                    showPosterHub={false}
                     spinning={isCaseRevealed}
                     className="w-full h-full"
                   />
