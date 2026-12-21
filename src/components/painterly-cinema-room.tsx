@@ -86,8 +86,8 @@ const PACKED_CANISTER_ROWS: Array<{
   zBase: number;
   dim: number;
 }> = [
-  { id: 'back', count: 11, top: '21.5%', leftStart: 22.8, leftEnd: 77.2, scale: 0.78, zBase: 10, dim: 0.84 },
-  { id: 'front', count: 12, top: '34.8%', leftStart: 13.8, leftEnd: 86.2, scale: 1.0, zBase: 40, dim: 1.0 },
+  { id: 'back', count: 11, top: '22.5%', leftStart: 23.8, leftEnd: 76.2, scale: 0.78, zBase: 10, dim: 0.84 },
+  { id: 'front', count: 12, top: '35.2%', leftStart: 17.6, leftEnd: 82.4, scale: 0.98, zBase: 40, dim: 1.0 },
 ];
 
 const PACKED_CANISTER_SLOTS = PACKED_CANISTER_ROWS.flatMap((row) =>
@@ -1171,7 +1171,7 @@ export function PainterlyCinemaRoom({
                           aria-hidden="true"
                         />
                         <span className="drawer-canister-ink">
-                          {filmItem?.title ?? '35MM 胶卷'}
+                          {filmItem?.title ? filmItem.title.slice(0, 7) : '35MM 胶卷'}
                         </span>
                       </span>
                       <span className="drawer-canister-edge" aria-hidden="true" />

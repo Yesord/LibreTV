@@ -93,6 +93,7 @@ export function DiscUnboxModal({
 
   const lidRef = useRef<HTMLDivElement>(null);
   const lidSheenRef = useRef<HTMLDivElement>(null);
+  const lidPosterRef = useRef<HTMLDivElement>(null);
   const discWrapRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const progressTextRef = useRef<HTMLSpanElement>(null);
@@ -155,6 +156,10 @@ export function DiscUnboxModal({
     if (lidSheenRef.current) {
       lidSheenRef.current.style.opacity = (0.35 + Math.sin(p * Math.PI) * 0.45).toFixed(3);
       lidSheenRef.current.style.transform = `translate3d(${((p - 0.5) * 32).toFixed(1)}%, 0, 0)`;
+    }
+    // 铁皮盒盖翻开超过 90° 后隐藏外表面海报贴纸，避免盒盖内侧出现镜像倒字
+    if (lidPosterRef.current) {
+      lidPosterRef.current.style.opacity = p > 0.56 ? '0' : '1';
     }
     if (discWrapRef.current) {
       discWrapRef.current.style.transform = `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(4 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`;
@@ -577,7 +582,7 @@ export function DiscUnboxModal({
                       className="unbox-lid-steel-tex"
                     />
                     {cover && (
-                      <div className="unbox-lid-poster-decal">
+                      <div ref={lidPosterRef} className="unbox-lid-poster-decal">
                         <SmartImage
                           url={cover}
                           mode={imageProxyMode}

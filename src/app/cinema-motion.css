@@ -3215,23 +3215,27 @@ html:not(.dark) .admin-panel-card {
   position: absolute;
   inset: 0;
   transform-origin: 50% 42%;
-  transform: translate3d(0, -14%, 0) scale(0.88);
+  transform: translate3d(0, 0, 0) scale(1);
   will-change: transform;
 }
 
-/* Trapezoid cavity clipping bottom/sides to walnut walls while giving headroom at top for hover lift */
+.painterly-room-root.mode-opening-drawer .painterly-focus-camera {
+  transform: translate3d(0, -14%, 0) scale(0.88);
+}
+
+/* Trapezoid cavity clipping bottom/sides to walnut walls while leaving all 12 front canisters unclipped */
 .painterly-focus-pack {
   position: absolute;
   inset: 0;
-  clip-path: polygon(19.5% 8%, 80.5% 8%, 90.4% 58.6%, 9.6% 58.6%);
+  clip-path: polygon(15.2% 4%, 84.8% 4%, 90.4% 58.6%, 9.6% 58.6%);
   overflow: hidden;
   z-index: 10;
 }
 
 .drawer-steel-canister {
   position: absolute;
-  width: clamp(54px, 5.7vw, 90px);
-  height: clamp(148px, 16.8vw, 260px);
+  width: clamp(48px, 5.15vw, 80px);
+  height: clamp(144px, 16.2vw, 250px);
   display: flex;
   padding: 0;
   border: none;
@@ -4158,7 +4162,7 @@ html:not(.dark) .admin-panel-card {
 
 /* Iconic Vertical Neon SELECT Rail on Far Right */
 .zzz-select-rail {
-  width: 30px;
+  width: 36px;
   flex-shrink: 0;
   border-radius: 8px;
   background: var(--zzz-accent, #D9F93D);

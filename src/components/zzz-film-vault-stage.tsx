@@ -323,7 +323,7 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
                               mode={imageProxyMode}
                               customProxy={customImageProxy}
                               alt={item.title}
-                              loading={idx < 8 ? 'eager' : 'lazy'}
+                              loading="eager"
                               className="zzz-card-poster-img"
                             />
                           ) : (
