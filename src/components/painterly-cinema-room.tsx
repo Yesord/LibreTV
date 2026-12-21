@@ -66,7 +66,7 @@ const CABINET_DRAWER_SLOTS: Array<{
   },
 ];
 
-// 2 排铺满胡桃木抽屉内腔的写实铁皮锈迹胶卷盒（后排 11 盒 + 前排 12 盒 = 23 盒，每一盒均可直接点击炸开）
+// 2 排 × 12 只 = 24 只写实锈迹铁皮 35mm 胶卷盒（1:3.5 真实细长铁盒比例，平放铺满胡桃木抽屉单点透视平面，鼠标靠近立起）
 const CANISTER_TINTS = [
   'rgba(120, 62, 24, 0.14)',
   'rgba(32, 54, 62, 0.16)',
@@ -76,40 +76,16 @@ const CANISTER_TINTS = [
   'rgba(92, 56, 28, 0.12)',
 ];
 
-const PACKED_CANISTER_ROWS: Array<{
-  id: 'back' | 'front';
-  count: number;
-  top: string;
-  leftStart: number;
-  leftEnd: number;
-  scale: number;
-  zBase: number;
-  dim: number;
-}> = [
-  { id: 'back', count: 11, top: '22.5%', leftStart: 23.8, leftEnd: 76.2, scale: 0.78, zBase: 10, dim: 0.84 },
-  { id: 'front', count: 12, top: '35.2%', leftStart: 17.6, leftEnd: 82.4, scale: 0.98, zBase: 40, dim: 1.0 },
-];
-
-const PACKED_CANISTER_SLOTS = PACKED_CANISTER_ROWS.flatMap((row) =>
-  Array.from({ length: row.count }, (_, idx) => {
-    const t = row.count === 1 ? 0.5 : idx / (row.count - 1);
-    const left = row.leftStart + (row.leftEnd - row.leftStart) * t;
-    const tiltDeg = (t - 0.5) * 6.5 + (((idx * 5) % 3) - 1) * 0.8;
-    const itemIdx = row.id === 'front' ? idx : (idx + 6) % 12;
-    return {
-      key: `${row.id}-${idx}`,
-      rowId: row.id,
-      itemIdx,
-      left: `${left.toFixed(2)}%`,
-      top: row.top,
-      scale: row.scale,
-      tiltDeg: Number(tiltDeg.toFixed(2)),
-      zIndex: row.zBase + (row.count - Math.abs(idx - Math.floor(row.count / 2))),
-      dim: row.dim,
-      tint: CANISTER_TINTS[(idx + (row.id === 'back' ? 2 : 0)) % CANISTER_TINTS.length],
-    };
-  })
-);
+const PACKED_CANISTER_SLOTS = Array.from({ length: 24 }, (_, idx) => {
+  const isBackRow = idx < 12;
+  const col = idx % 12;
+  return {
+    key: `canister-${isBackRow ? 'b' : 'f'}-${col}`,
+    isBackRow,
+    itemIdx: isBackRow ? (col + 6) % 12 : col,
+    tint: CANISTER_TINTS[(col + (isBackRow ? 2 : 0)) % CANISTER_TINTS.length],
+  };
+});
 
 // 28 道绝区零风格高反差光学爆发射线（1× DPR 2D Canvas 绘制，零 DOM 样式重算）
 const BURST_SHARDS = Array.from({ length: 28 }, (_, i) => {
@@ -1109,75 +1085,74 @@ export function PainterlyCinemaRoom({
                 draggable={false}
               />
 
-              {/* 梯形裁剪内腔：2 排共 23 盒写实铁皮锈迹胶卷盒铺满整个抽屉，每盒均可悬停抽出与点击炸开 */}
+              {/* 单点真实 3D 透视内腔：12 只写实铁皮锈迹胶卷盒平放铺满抽屉底面，鼠标靠近对应盒子平滑立起，点击原地炸开 */}
               <div className="painterly-focus-pack">
-                {PACKED_CANISTER_SLOTS.map((s) => {
-                  const filmItem =
-                    drawerItems.length > 0 ? drawerItems[s.itemIdx % drawerItems.length] : undefined;
-                  const isHov = mode === 'drawer' && hoveredCanisterKey === s.key;
-                  const isBurst = burstingCanisterKey === s.key;
-                  const liftY = isBurst ? -34 : isHov ? -24 : 0;
-                  const scale = isBurst ? s.scale * 1.14 : isHov ? s.scale * 1.07 : s.scale;
+                <div className="drawer-canister-tray">
+                  {PACKED_CANISTER_SLOTS.map((s) => {
+                    const filmItem =
+                      drawerItems.length > 0 ? drawerItems[s.itemIdx % drawerItems.length] : undefined;
+                    const isHov = mode === 'drawer' && hoveredCanisterKey === s.key;
+                    const isBurst = burstingCanisterKey === s.key;
 
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      disabled={mode !== 'drawer'}
-                      onMouseEnter={() => {
-                        if (mode === 'drawer') setHoveredCanisterKey(s.key);
-                      }}
-                      onMouseLeave={() =>
-                        setHoveredCanisterKey((cur) => (cur === s.key ? null : cur))
-                      }
-                      onFocus={() => {
-                        if (mode === 'drawer') setHoveredCanisterKey(s.key);
-                      }}
-                      onBlur={() =>
-                        setHoveredCanisterKey((cur) => (cur === s.key ? null : cur))
-                      }
-                      onClick={(e) => launchCanisterExplosion(s.itemIdx, s.key, e)}
-                      className={cn(
-                        'drawer-steel-canister',
-                        s.rowId === 'back' && 'is-back-row',
-                        isHov && 'is-hovered',
-                        isBurst && 'is-bursting'
-                      )}
-                      style={{
-                        left: s.left,
-                        top: s.top,
-                        zIndex: isBurst ? 95 : isHov ? 88 : s.zIndex,
-                        opacity: isHov || isBurst ? 1 : s.dim,
-                        transform: `translate(-50%, calc(-18% + ${liftY}px)) rotate(${s.tiltDeg}deg) scale(${scale.toFixed(3)})`,
-                      }}
-                      aria-label={
-                        filmItem
-                          ? `点击 ${filmItem.title} 铁皮胶卷盒，炸开进入选片舞台`
-                          : '点击铁皮胶卷盒'
-                      }
-                    >
-                      <span className="drawer-canister-face">
-                        <img
-                          src="/scenes/film-canister-spine.jpg"
-                          alt=""
-                          loading="eager"
-                          decoding="async"
-                          draggable={false}
-                          className="drawer-canister-tex"
-                        />
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        disabled={mode !== 'drawer'}
+                        onMouseEnter={() => {
+                          if (mode === 'drawer') setHoveredCanisterKey(s.key);
+                        }}
+                        onMouseLeave={() =>
+                          setHoveredCanisterKey((cur) => (cur === s.key ? null : cur))
+                        }
+                        onFocus={() => {
+                          if (mode === 'drawer') setHoveredCanisterKey(s.key);
+                        }}
+                        onBlur={() =>
+                          setHoveredCanisterKey((cur) => (cur === s.key ? null : cur))
+                        }
+                        onClick={(e) => launchCanisterExplosion(s.itemIdx, s.key, e)}
+                        className={cn(
+                          'drawer-canister-slot',
+                          isHov && 'is-hovered',
+                          isBurst && 'is-bursting'
+                        )}
+                        aria-label={
+                          filmItem
+                            ? `点击 ${filmItem.title} 铁皮胶卷盒，炸开进入选片舞台`
+                            : '点击铁皮胶卷盒'
+                        }
+                      >
                         <span
-                          className="drawer-canister-tint"
-                          style={{ background: s.tint }}
-                          aria-hidden="true"
-                        />
-                        <span className="drawer-canister-ink">
-                          {filmItem?.title ? filmItem.title.slice(0, 7) : '35MM 胶卷'}
+                          className={cn(
+                            'drawer-steel-canister',
+                            isHov && 'is-hovered',
+                            isBurst && 'is-bursting'
+                          )}
+                        >
+                          {/* 顶部铁盒盖缝 + 金属铁丝搭扣（保持自然比例不拉伸变形） */}
+                          <span className="drawer-canister-clasp-cap" aria-hidden="true" />
+                          {/* 下方同材质锈迹军灰铁皮盒脊 + 竖排手写黑字片名 */}
+                          <span className="drawer-canister-steel-body">
+                            <span
+                              className="drawer-canister-tint"
+                              style={{ background: s.tint }}
+                              aria-hidden="true"
+                            />
+                            <span className="drawer-canister-ink">
+                              {filmItem?.title ? filmItem.title.slice(0, 8) : '35MM 胶卷'}
+                            </span>
+                          </span>
+                          {/* 近端铁皮盒边折角厚壁 */}
+                          <span className="drawer-canister-front-bevel" aria-hidden="true" />
                         </span>
-                      </span>
-                      <span className="drawer-canister-edge" aria-hidden="true" />
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+
+                  {/* 胡桃木四壁投射在平放铁皮胶卷盒边缘的真实环境遮蔽阴影（物理融合） */}
+                  <div className="drawer-cavity-ao" aria-hidden="true" />
+                </div>
 
                 <div ref={cavityGlowRef} className="painterly-cavity-charge" />
               </div>
