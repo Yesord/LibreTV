@@ -3281,7 +3281,7 @@ html:not(.dark) .admin-panel-card {
   transform: translate3d(0, -14%, 0) scale(0.88);
 }
 
-/* Exact 1-point 3D perspective matching the open walnut drawer inner walls (0.000% vanishing-point error) */
+/* Exact 1-point 3D perspective matching the open walnut drawer inner walls (zero black-plane BSP glitches) */
 .painterly-focus-pack {
   position: absolute;
   inset: 0;
@@ -3303,10 +3303,9 @@ html:not(.dark) .admin-panel-card {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 5px 3px;
+  gap: 8px 5px;
   padding: 2px 3px 0;
-  background: rgba(8, 6, 4, 0.88);
-  box-shadow: inset 0 10px 26px rgba(0, 0, 0, 0.9);
+  background: transparent;
   pointer-events: auto;
 }
 
@@ -3316,44 +3315,123 @@ html:not(.dark) .admin-panel-card {
   height: 100%;
   padding: 0;
   border: none;
-  background: linear-gradient(180deg, #060403 0%, #140e0a 100%);
+  background: rgba(12, 8, 5, 0.56);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.72);
   border-radius: 2px;
   cursor: pointer;
   outline: none;
   transform-style: preserve-3d;
 }
 
-.drawer-canister-slot.is-hovered {
-  z-index: 24;
-}
-
-.drawer-canister-slot.is-bursting {
-  z-index: 36;
-}
-
+/* Real 3D Solid Steel Film Canister Prism (18px thick oxidized iron walls, hinged at bottom z>=9.5px so zero z-fighting!) */
 .drawer-steel-canister {
   position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  border-radius: 2px;
-  overflow: hidden;
-  border: 1px solid rgba(196, 174, 146, 0.42);
-  background: #464c50;
-  box-shadow:
-    inset 1px 0 0 rgba(255, 244, 224, 0.28),
-    inset -2px 0 4px rgba(0, 0, 0, 0.72),
-    0 6px 14px rgba(0, 0, 0, 0.75);
-  transform-origin: 50% 90%;
-  transform: translate3d(0, 0, 0) rotateX(0deg);
-  transition:
-    transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1),
-    border-color 0.2s ease,
-    box-shadow 0.26s ease;
+  display: block;
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform: translate3d(0, 0, 18px) rotateX(0deg);
+  transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1);
   will-change: transform;
   pointer-events: none;
+}
+
+.canister-3d-top {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(206, 184, 152, 0.52);
+  background: #464c50;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 244, 224, 0.34),
+    inset -1px -1px 3px rgba(0, 0, 0, 0.68);
+  backface-visibility: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+/* 4 Solid 18px Oxidized Iron Box Walls with grooved tin-lid seam giving sculptural 3D volume */
+.canister-3d-side {
+  position: absolute;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+.canister-3d-front {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+  transform-origin: 50% 0%;
+  transform: rotateX(-90deg);
+  background: linear-gradient(
+    180deg,
+    #706458 0%,
+    #4c433a 36%,
+    #1b1612 44%,
+    #453c34 52%,
+    #29231e 80%,
+    #14100d 100%
+  );
+  border-top: 1px solid rgba(228, 206, 174, 0.48);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.92);
+}
+
+.canister-3d-back {
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 18px;
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  background: linear-gradient(
+    0deg,
+    #786c5f 0%,
+    #4a4138 38%,
+    #181410 46%,
+    #3d352e 54%,
+    #1a1511 100%
+  );
+  border-bottom: 1px solid rgba(228, 206, 174, 0.45);
+}
+
+.canister-3d-left {
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 18px;
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+  background: linear-gradient(
+    90deg,
+    #191511 0%,
+    #322b24 38%,
+    #15110e 48%,
+    #4b4239 58%,
+    #6b5f52 100%
+  );
+  border-right: 1px solid rgba(224, 202, 170, 0.42);
+}
+
+.canister-3d-right {
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 18px;
+  transform-origin: 0% 50%;
+  transform: rotateY(90deg);
+  background: linear-gradient(
+    270deg,
+    #14100d 0%,
+    #2b251f 38%,
+    #120e0b 48%,
+    #433b32 58%,
+    #5f5448 100%
+  );
+  border-left: 1px solid rgba(224, 202, 170, 0.42);
 }
 
 /* Undistorted top lid seam + rusted steel wire buckle clasp (exact 1:3.5 slim canister proportions) */
@@ -3413,46 +3491,27 @@ html:not(.dark) .admin-panel-card {
   pointer-events: none;
 }
 
-/* Front oxidized steel end bevel tucked cleanly behind walnut front lip */
-.drawer-canister-front-bevel {
-  width: 100%;
-  height: 6px;
-  flex-shrink: 0;
-  background: linear-gradient(180deg, #27221d 0%, #120e0b 100%);
-  border-top: 1px solid rgba(216, 194, 162, 0.32);
-  pointer-events: none;
-}
-
-/* Hover: smoothly hinges upright (~46deg counter-rotation against 52deg tray -> stands cleanly facing you!) */
+/* Hover: smoothly hinges solid 3D steel prism upright from front bottom hinge (zero z<0 clipping!) */
 .drawer-canister-slot.is-hovered .drawer-steel-canister,
 .drawer-canister-slot:focus-visible .drawer-steel-canister {
-  transform: translate3d(0, -4px, 14px) rotateX(-46deg) scale(1.04);
+  transform: translate3d(0, 0, 22px) rotateX(-46deg);
+}
+
+.drawer-canister-slot.is-hovered .canister-3d-top,
+.drawer-canister-slot:focus-visible .canister-3d-top {
   border-color: #D9F93D;
   box-shadow:
-    0 24px 36px rgba(0, 0, 0, 0.94),
-    0 0 0 2px rgba(217, 249, 61, 0.92),
-    0 0 28px rgba(217, 249, 61, 0.45);
+    inset 0 0 0 1px rgba(217, 249, 61, 0.72),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.35);
 }
 
 .drawer-canister-slot.is-bursting .drawer-steel-canister {
-  transform: translate3d(0, -10px, 34px) rotateX(-52deg) scale(1.1);
-  border-color: #ffffff;
-  box-shadow:
-    0 28px 48px rgba(0, 0, 0, 0.96),
-    0 0 0 3px #D9F93D,
-    0 0 46px rgba(217, 249, 61, 0.92);
+  transform: translate3d(0, -14px, 48px) rotateX(-52deg) scale(1.06);
 }
 
-/* Warm ambient occlusion cast by the 4 walnut drawer walls onto the flat resting steel canisters */
-.drawer-cavity-ao {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-  transform: translateZ(1px);
-  background:
-    linear-gradient(180deg, rgba(10, 6, 3, 0.62) 0%, transparent 18%, transparent 86%, rgba(8, 5, 2, 0.56) 100%),
-    linear-gradient(90deg, rgba(10, 6, 3, 0.52) 0%, transparent 7%, transparent 93%, rgba(10, 6, 3, 0.52) 100%);
+.drawer-canister-slot.is-bursting .canister-3d-top {
+  border-color: #ffffff;
+  box-shadow: inset 0 0 0 2px #D9F93D;
 }
 
 .painterly-cavity-charge {
@@ -3643,6 +3702,13 @@ html:not(.dark) .admin-panel-card {
 .disc-void-stage.is-active {
   opacity: 1;
   pointer-events: auto;
+}
+
+.painterly-room-root.mode-exploding .disc-void-stage {
+  opacity: 1;
+  clip-path: polygon(0px 0px, 0px 0px, 0px 100%, 0px 100%);
+  transition: none !important;
+  will-change: clip-path;
 }
 
 .zzz-vault-root {

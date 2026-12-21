@@ -87,15 +87,8 @@ const PACKED_CANISTER_SLOTS = Array.from({ length: 24 }, (_, idx) => {
   };
 });
 
-// 28 道绝区零风格高反差光学爆发射线（1× DPR 2D Canvas 绘制，零 DOM 样式重算）
-const BURST_SHARDS = Array.from({ length: 28 }, (_, i) => {
-  const angleRad = ((i * (360 / 28) + ((i % 3) - 1) * 3.2) * Math.PI) / 180;
-  const len = 64 + ((i * 37) % 92);
-  const w = i % 4 === 0 ? 3.4 : i % 2 === 0 ? 2.1 : 1.3;
-  const color =
-    i % 3 === 0 ? '#D9F93D' : i % 3 === 1 ? '#ffffff' : '#F59E0B';
-  return { id: i, cos: Math.cos(angleRad), sin: Math.sin(angleRad), len, w, color };
-});
+// 与绝区零舞台同步的 6 组工业强调色（写实 → 绝区零斜切渐变转场直接使用当前抽屉主色）
+const DRAWER_MORPH_COLORS = ['#D9F93D', '#FACC15', '#FF6B35', '#FBBF24', '#22D3EE', '#FB7185'];
 
 const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -106,13 +99,9 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeOutQuart = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
-const easeInCubic = (t: number) => {
+const easeInOutQuart = (t: number) => {
   const c = clamp(t, 0, 1);
-  return c * c * c;
-};
-const easeOutExpo = (t: number) => {
-  const c = clamp(t, 0, 1);
-  return c === 1 ? 1 : 1 - Math.pow(2, -10 * c);
+  return c < 0.5 ? 8 * c * c * c * c : 1 - Math.pow(-2 * c + 2, 4) / 2;
 };
 
 function usePrefersReducedMotion(): boolean {
@@ -128,7 +117,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 const OPEN_DRAWER_MS = 640;
-const EXPLODE_MS = 740;
+const MORPH_MS = 860;
 
 /**
  * 油画写实复古书房 → 可交互满柜锈迹铁皮胶卷盒抽屉 → 点选任意铁盒触发绝区零风爆炸 → 绝区零胶卷选片舞台
@@ -253,6 +242,7 @@ export function PainterlyCinemaRoom({
       if (discVoidRef.current) {
         discVoidRef.current.style.opacity = '';
         discVoidRef.current.style.transform = '';
+        discVoidRef.current.style.clipPath = '';
       }
     } else if (station === 'drawer') {
       setMode('drawer');
@@ -261,12 +251,14 @@ export function PainterlyCinemaRoom({
       if (discVoidRef.current) {
         discVoidRef.current.style.opacity = '';
         discVoidRef.current.style.transform = '';
+        discVoidRef.current.style.clipPath = '';
       }
     } else if (station === 'disc' && modeRef.current !== 'exploding') {
       setMode('disc');
       if (discVoidRef.current) {
         discVoidRef.current.style.opacity = '';
         discVoidRef.current.style.transform = '';
+        discVoidRef.current.style.clipPath = '';
       }
     }
   }, [station, stopSequenceRaf, resetRoomInlineStyles, resetFocusInlineStyles]);
@@ -418,8 +410,11 @@ export function PainterlyCinemaRoom({
     [drawers.length, onDrawerChange, reducedMotion, stopSequenceRaf, onStationChange]
   );
 
-  // 阶段 2 → 阶段 3：点击柜中任意铁皮胶卷盒 → 以该盒为爆心 120fps Canvas 爆发 → 切入绝区零胶卷选片舞台
-  const launchCanisterExplosion = useCallback(
+  // 阶段 2 → 阶段 3：写实油画抽屉 → 绝区零工业斜切 35mm 胶片剥离转场（像素级对齐 clip-path，丝滑 120fps）
+  // 1) 0–220ms：选中 3D 铁皮胶卷盒立起拉出，写实胡桃木镜头平滑推近并泛起 35mm 暖钨丝胶片过曝；
+  // 2) 180–800ms：一道倾斜的「古铜暖金晕染 | 35mm 电影胶片齿孔碳黑带 | 绝区零斜纹荧光色刃」由左向右横扫，
+  //    绝区零选片舞台严格跟随斜切接缝同步剥离显现，实现写实风格 → 绝区零风格的无缝渐变过渡。
+  const launchCanisterMorph = useCallback(
     (itemIdx: number, slotKey: string, e: MouseEvent<HTMLButtonElement>) => {
       if (modeRef.current !== 'drawer') return;
       const safeTarget = drawerItems.length > 0 ? itemIdx % drawerItems.length : 0;
@@ -435,135 +430,193 @@ export function PainterlyCinemaRoom({
       const rect = e.currentTarget.getBoundingClientRect();
       const vw = Math.max(window.innerWidth, 1);
       const vh = Math.max(window.innerHeight, 1);
-      const originX = rect.left + rect.width * 0.5;
-      const originY = rect.top + rect.height * 0.48;
-      const originXPct = clamp((originX / vw) * 100, 15, 85);
-      const originYPct = clamp((originY / vh) * 100, 18, 72);
+      const originXPct = clamp(((rect.left + rect.width * 0.5) / vw) * 100, 18, 82);
+      const originYPct = clamp(((rect.top + rect.height * 0.45) / vh) * 100, 18, 70);
+      const accentHex = DRAWER_MORPH_COLORS[safeDrawerIdx % DRAWER_MORPH_COLORS.length] ?? '#D9F93D';
 
       stopSequenceRaf();
       setBurstingCanisterKey(slotKey);
       setMode('exploding');
 
       const startTime = performance.now();
-      let burstCleared = true;
+      let canvasCleared = true;
 
       const tick = (now: number) => {
         const ms = now - startTime;
+        const cw = Math.max(window.innerWidth, 1);
+        const ch = Math.max(window.innerHeight, 1);
 
-        // 抽屉镜头向被点击的铁皮胶卷盒急速俯冲并在爆心消融
+        // Beat 1: 写实胡桃木抽屉持续保持可见并平滑推近选中铁盒，等待斜切胶片刃将其物理剥离
         const focusLayer = focusLayerRef.current;
         const focusCam = focusCameraRef.current;
-        const cavityGlow = cavityGlowRef.current;
-
         if (focusCam) {
-          const uDive = easeInCubic(clamp(ms / 340, 0, 1));
-          const fs = lerp(1.0, 2.18, uDive);
+          const uZoom = easeInOutCubic(clamp(ms / 620, 0, 1));
+          const fs = lerp(1.0, 1.38, uZoom);
           focusCam.style.transformOrigin = `${originXPct.toFixed(1)}% ${originYPct.toFixed(1)}%`;
-          focusCam.style.transform = `translate3d(0, 0, 0) scale(${fs.toFixed(4)})`;
+          focusCam.style.transform = `translate3d(0, ${(-uZoom * 1.8).toFixed(2)}%, 0) scale(${fs.toFixed(4)})`;
         }
         if (focusLayer) {
-          focusLayer.style.opacity = (1 - smoothstep(200, 420, ms)).toFixed(3);
-        }
-        if (cavityGlow) {
-          const go = ms < 220 ? smoothstep(0, 200, ms) : 1 - smoothstep(220, 380, ms);
-          const gs = 0.35 + smoothstep(0, 280, ms) * 1.5;
-          cavityGlow.style.opacity = go.toFixed(3);
-          cavityGlow.style.transform = `scale(${gs.toFixed(3)})`;
+          focusLayer.style.opacity = ms < 780 ? '1' : '0';
         }
 
-        // 绝区零式 1× DPR 2D Canvas 高反差荧光黄/琥珀爆炸特效（从被点铁盒中心爆发）
-        const burstCanvas = burstCanvasRef.current;
-        if (burstCanvas) {
-          const cw = window.innerWidth;
-          const ch = window.innerHeight;
-          if (burstCanvas.width !== cw || burstCanvas.height !== ch) {
-            burstCanvas.width = cw;
-            burstCanvas.height = ch;
+        // 斜切接缝坐标：严格同步 Canvas 风格渐变刀刃与 discVoid 的 polygon clip-path
+        const skew = ch * 0.26;
+        const bladePad = cw * 0.16;
+        const sweepStart = 170;
+        const sweepEnd = 800;
+        const rawSweep = clamp((ms - sweepStart) / (sweepEnd - sweepStart), 0, 1);
+        const p = easeInOutQuart(rawSweep);
+        const seamBotX = lerp(-skew - bladePad, cw + bladePad, p);
+        const seamTopX = seamBotX + skew;
+
+        // Beat 2: 绝区零选片舞台紧贴斜切接缝左侧同步揭幕（像素级零穿帮）
+        const discVoid = discVoidRef.current;
+        if (discVoid) {
+          if (ms < sweepStart) {
+            discVoid.style.opacity = '1';
+            discVoid.style.transform = '';
+            discVoid.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 100%, 0px 100%)';
+          } else if (ms < sweepEnd) {
+            const topCut = clamp(seamTopX, -20, cw + 40);
+            const botCut = clamp(seamBotX, -20, cw + 40);
+            discVoid.style.opacity = '1';
+            discVoid.style.transform = '';
+            discVoid.style.clipPath = `polygon(0px 0px, ${topCut.toFixed(1)}px 0px, ${botCut.toFixed(1)}px ${ch}px, 0px ${ch}px)`;
+          } else {
+            discVoid.style.opacity = '1';
+            discVoid.style.transform = '';
+            discVoid.style.clipPath = '';
           }
-          const bCtx = burstCanvas.getContext('2d');
-          if (bCtx) {
-            if (ms >= 140 && ms <= 690) {
-              burstCleared = false;
-              const bp = clamp((ms - 140) / 530, 0, 1);
-              const vmax = Math.max(cw, ch);
-              const cx = lerp(originX, cw * 0.5, easeOutQuart(bp));
-              const cy = lerp(originY, ch * 0.5, easeOutQuart(bp));
+        }
 
-              bCtx.clearRect(0, 0, cw, ch);
+        // Beat 3: 单一 1× DPR 2D Canvas 绘制「写实暖琥珀胶片 → 35mm 齿孔碳黑带 → 绝区零斜切主色刃」
+        const morphCanvas = burstCanvasRef.current;
+        if (morphCanvas) {
+          if (morphCanvas.width !== cw || morphCanvas.height !== ch) {
+            morphCanvas.width = cw;
+            morphCanvas.height = ch;
+          }
+          const ctx = morphCanvas.getContext('2d');
+          if (ctx) {
+            if (ms >= 40 && ms <= sweepEnd + 20) {
+              canvasCleared = false;
+              ctx.clearRect(0, 0, cw, ch);
 
-              // 高能中心闪爆
-              const fo = bp < 0.16 ? bp / 0.16 : Math.max(0, 1 - (bp - 0.16) / 0.52);
-              if (fo > 0.01) {
-                const rad = vmax * (0.07 + easeOutExpo(bp) * 0.36);
-                const grad = bCtx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-                grad.addColorStop(0, `rgba(255,255,255,${(fo * 0.96).toFixed(3)})`);
-                grad.addColorStop(0.28, `rgba(217,249,61,${(fo * 0.78).toFixed(3)})`);
-                grad.addColorStop(0.6, `rgba(245,158,11,${(fo * 0.34).toFixed(3)})`);
-                grad.addColorStop(1, 'rgba(245,158,11,0)');
-                bCtx.fillStyle = grad;
-                bCtx.beginPath();
-                bCtx.arc(cx, cy, rad, 0, Math.PI * 2);
-                bCtx.fill();
+              // A) 写实侧前导 35mm 暖钨丝过曝柔光（仅在抽屉未剥离区域承接胡桃木油画暖色调）
+              const warmAlpha =
+                ms < 260
+                  ? smoothstep(40, 230, ms) * 0.22
+                  : (1 - smoothstep(260, 620, ms)) * 0.22;
+              if (warmAlpha > 0.004) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(Math.max(0, seamTopX), 0);
+                ctx.lineTo(cw, 0);
+                ctx.lineTo(cw, ch);
+                ctx.lineTo(Math.max(0, seamBotX), ch);
+                ctx.closePath();
+                ctx.clip();
+                const warmGrad = ctx.createLinearGradient(0, 0, cw, ch);
+                warmGrad.addColorStop(0, `rgba(255, 214, 138, ${warmAlpha.toFixed(3)})`);
+                warmGrad.addColorStop(0.6, `rgba(205, 138, 62, ${(warmAlpha * 0.72).toFixed(3)})`);
+                warmGrad.addColorStop(1, `rgba(42, 26, 14, ${(warmAlpha * 0.5).toFixed(3)})`);
+                ctx.fillStyle = warmGrad;
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.restore();
               }
 
-              // 双层绝区零冲击环（荧光酸橙 + 工业安全琥珀）
-              const r1A = Math.max(0, 1 - bp * 1.15);
-              if (r1A > 0.01) {
-                bCtx.strokeStyle = `rgba(217,249,61,${(r1A * 0.92).toFixed(3)})`;
-                bCtx.lineWidth = 3;
-                bCtx.beginPath();
-                bCtx.arc(cx, cy, vmax * (0.02 + easeOutQuart(bp) * 0.44), 0, Math.PI * 2);
-                bCtx.stroke();
-              }
-              const bp2 = clamp((bp - 0.09) / 0.91, 0, 1);
-              const r2A = Math.max(0, 1 - bp2 * 1.15);
-              if (r2A > 0.01) {
-                bCtx.strokeStyle = `rgba(255,107,53,${(r2A * 0.88).toFixed(3)})`;
-                bCtx.lineWidth = 2;
-                bCtx.beginPath();
-                bCtx.arc(cx, cy, vmax * (0.015 + easeOutQuart(bp2) * 0.39), 0, Math.PI * 2);
-                bCtx.stroke();
-              }
+              // B) 沿斜切接缝移动的多层写实→绝区零渐变刀刃
+              if (ms >= sweepStart && ms <= sweepEnd) {
+                const drawSlantStrip = (
+                  offsetLeft: number,
+                  offsetRight: number,
+                  fill: string | CanvasGradient,
+                  alpha = 1
+                ) => {
+                  if (alpha <= 0.004) return;
+                  ctx.save();
+                  ctx.globalAlpha = alpha;
+                  ctx.fillStyle = fill;
+                  ctx.beginPath();
+                  ctx.moveTo(seamTopX + offsetLeft, 0);
+                  ctx.lineTo(seamTopX + offsetRight, 0);
+                  ctx.lineTo(seamBotX + offsetRight, ch);
+                  ctx.lineTo(seamBotX + offsetLeft, ch);
+                  ctx.closePath();
+                  ctx.fill();
+                  ctx.restore();
+                };
 
-              // 28 道高速爆发线与胶片星火
-              const shardA = clamp((1 - bp) * 1.35, 0, 1);
-              if (shardA > 0.01) {
-                bCtx.globalAlpha = shardA;
-                bCtx.lineCap = 'round';
-                const travel = bp * vmax * 0.58;
-                const scaleLen = 0.35 + bp * 1.25;
-                for (let i = 0; i < BURST_SHARDS.length; i++) {
-                  const s = BURST_SHARDS[i];
-                  const sx = cx + s.cos * travel;
-                  const sy = cy + s.sin * travel;
-                  const ex = sx + s.cos * s.len * scaleLen;
-                  const ey = sy + s.sin * s.len * scaleLen;
-                  bCtx.strokeStyle = s.color;
-                  bCtx.lineWidth = s.w;
-                  bCtx.beginPath();
-                  bCtx.moveTo(sx, sy);
-                  bCtx.lineTo(ex, ey);
-                  bCtx.stroke();
+                // 1. 最前缘写实暖金胶片光晕羽毛（平滑溶解写实木纹与工业切面）
+                const haloW = Math.min(130, cw * 0.1);
+                const haloGrad = ctx.createLinearGradient(
+                  seamBotX + 6,
+                  0,
+                  seamBotX + 6 + haloW,
+                  0
+                );
+                haloGrad.addColorStop(0, 'rgba(217, 152, 74, 0.58)');
+                haloGrad.addColorStop(0.45, 'rgba(186, 118, 48, 0.24)');
+                haloGrad.addColorStop(1, 'rgba(186, 118, 48, 0)');
+                drawSlantStrip(6, 6 + haloW, haloGrad, 1);
+
+                // 2. 古铜金属细边（衔接写实铁皮胶卷盒的氧化古铜色调）
+                drawSlantStrip(4, 18, '#c78c46', 0.92);
+
+                // 3. 中央 35mm 电影胶片碳黑骨架带（严密盖住接缝 seam=0）
+                drawSlantStrip(-42, 10, '#101216', 1);
+
+                // 4. 嵌在 35mm 碳黑胶片带内的 12 枚动态发光胶片齿孔（暖琥珀渐变为绝区零主色）
+                const holeCount = 12;
+                const stepY = ch / holeCount;
+                const scrollOffset = p * stepY * 1.4;
+                ctx.save();
+                ctx.fillStyle = p < 0.45 ? '#e4a853' : accentHex;
+                ctx.globalAlpha = 0.92;
+                for (let i = -1; i <= holeCount; i++) {
+                  const hy = i * stepY + (scrollOffset % stepY);
+                  const tY = hy / ch;
+                  const hx = lerp(seamTopX, seamBotX, tY) - 16;
+                  ctx.fillRect(hx - 5, hy + stepY * 0.24, 10, stepY * 0.44);
                 }
-                bCtx.globalAlpha = 1;
+                ctx.restore();
+
+                // 5. 绝区零标志性分区主色斜切刃（荧光酸橙 / 安全琥珀 / 工业橘）
+                const accentW = Math.min(72, cw * 0.056);
+                drawSlantStrip(-42 - accentW, -42, accentHex, 0.98);
+
+                // 6. 主色刃内的倾斜工业斜纹刻度（绝区零标识性视觉语言）
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(seamTopX - 42 - accentW, 0);
+                ctx.lineTo(seamTopX - 42, 0);
+                ctx.lineTo(seamBotX - 42, ch);
+                ctx.lineTo(seamBotX - 42 - accentW, ch);
+                ctx.closePath();
+                ctx.clip();
+                ctx.fillStyle = 'rgba(16, 18, 22, 0.24)';
+                for (let y = -ch; y < ch * 2; y += 34) {
+                  ctx.beginPath();
+                  ctx.moveTo(seamTopX - 42 - accentW - 40, y);
+                  ctx.lineTo(seamTopX - 30, y - 24);
+                  ctx.lineTo(seamTopX - 30, y - 12);
+                  ctx.lineTo(seamTopX - 42 - accentW - 40, y + 12);
+                  ctx.closePath();
+                  ctx.fill();
+                }
+                ctx.restore();
+
+                // 7. 尾部高光锐利白线（利落收口进入绝区零选片舞台）
+                drawSlantStrip(-42 - accentW - 5, -42 - accentW, '#ffffff', 0.85 * (1 - p * 0.35));
               }
-            } else if (!burstCleared) {
-              burstCleared = true;
-              bCtx.clearRect(0, 0, cw, ch);
+            } else if (!canvasCleared) {
+              canvasCleared = true;
+              ctx.clearRect(0, 0, cw, ch);
             }
           }
         }
 
-        // 绝区零选片舞台猛然切入定格
-        const discVoid = discVoidRef.current;
-        if (discVoid) {
-          const uStage = smoothstep(240, 560, ms);
-          const uScale = lerp(1.06, 1.0, easeOutQuart(clamp((ms - 240) / 480, 0, 1)));
-          discVoid.style.opacity = uStage.toFixed(3);
-          discVoid.style.transform = `scale(${uScale.toFixed(4)})`;
-        }
-
-        if (ms < EXPLODE_MS) {
+        if (ms < MORPH_MS) {
           seqRafRef.current = window.requestAnimationFrame(tick);
         } else {
           seqRafRef.current = null;
@@ -571,6 +624,7 @@ export function PainterlyCinemaRoom({
           if (discVoidRef.current) {
             discVoidRef.current.style.opacity = '1';
             discVoidRef.current.style.transform = '';
+            discVoidRef.current.style.clipPath = '';
           }
           setMode('disc');
           onStationChange('disc');
@@ -579,7 +633,7 @@ export function PainterlyCinemaRoom({
 
       seqRafRef.current = window.requestAnimationFrame(tick);
     },
-    [drawerItems.length, reducedMotion, stopSequenceRaf, onStationChange]
+    [drawerItems.length, safeDrawerIdx, reducedMotion, stopSequenceRaf, onStationChange]
   );
 
   const overviewShiftX = isPortrait ? 3.8 : 0;
@@ -1111,7 +1165,7 @@ export function PainterlyCinemaRoom({
                         onBlur={() =>
                           setHoveredCanisterKey((cur) => (cur === s.key ? null : cur))
                         }
-                        onClick={(e) => launchCanisterExplosion(s.itemIdx, s.key, e)}
+                        onClick={(e) => launchCanisterMorph(s.itemIdx, s.key, e)}
                         className={cn(
                           'drawer-canister-slot',
                           isHov && 'is-hovered',
@@ -1119,10 +1173,11 @@ export function PainterlyCinemaRoom({
                         )}
                         aria-label={
                           filmItem
-                            ? `点击 ${filmItem.title} 铁皮胶卷盒，炸开进入选片舞台`
-                            : '点击铁皮胶卷盒'
+                            ? `抽出 ${filmItem.title} 铁皮胶卷盒，进入绝区零选片舞台`
+                            : '抽出铁皮胶卷盒'
                         }
                       >
+                        {/* 实体 3D 厚度铁皮棱柱（顶面 + 真实前后左右 4 面氧化暗铁盒壁，零黑块穿插） */}
                         <span
                           className={cn(
                             'drawer-steel-canister',
@@ -1130,28 +1185,27 @@ export function PainterlyCinemaRoom({
                             isBurst && 'is-bursting'
                           )}
                         >
-                          {/* 顶部铁盒盖缝 + 金属铁丝搭扣（保持自然比例不拉伸变形） */}
-                          <span className="drawer-canister-clasp-cap" aria-hidden="true" />
-                          {/* 下方同材质锈迹军灰铁皮盒脊 + 竖排手写黑字片名 */}
-                          <span className="drawer-canister-steel-body">
-                            <span
-                              className="drawer-canister-tint"
-                              style={{ background: s.tint }}
-                              aria-hidden="true"
-                            />
-                            <span className="drawer-canister-ink">
-                              {filmItem?.title ? filmItem.title.slice(0, 8) : '35MM 胶卷'}
+                          <span className="canister-3d-top">
+                            <span className="drawer-canister-clasp-cap" aria-hidden="true" />
+                            <span className="drawer-canister-steel-body">
+                              <span
+                                className="drawer-canister-tint"
+                                style={{ background: s.tint }}
+                                aria-hidden="true"
+                              />
+                              <span className="drawer-canister-ink">
+                                {filmItem?.title ? filmItem.title.slice(0, 8) : '35MM 胶卷'}
+                              </span>
                             </span>
                           </span>
-                          {/* 近端铁皮盒边折角厚壁 */}
-                          <span className="drawer-canister-front-bevel" aria-hidden="true" />
+                          <span className="canister-3d-side canister-3d-front" aria-hidden="true" />
+                          <span className="canister-3d-side canister-3d-back" aria-hidden="true" />
+                          <span className="canister-3d-side canister-3d-left" aria-hidden="true" />
+                          <span className="canister-3d-side canister-3d-right" aria-hidden="true" />
                         </span>
                       </button>
                     );
                   })}
-
-                  {/* 胡桃木四壁投射在平放铁皮胶卷盒边缘的真实环境遮蔽阴影（物理融合） */}
-                  <div className="drawer-cavity-ao" aria-hidden="true" />
                 </div>
 
                 <div ref={cavityGlowRef} className="painterly-cavity-charge" />
@@ -1196,11 +1250,11 @@ export function PainterlyCinemaRoom({
                     {hoveredCanisterItem.badge && (
                       <span className="drawer-callout-badge">{hoveredCanisterItem.badge}</span>
                     )}
-                    <span className="drawer-callout-cta">点击炸开选片 ▶</span>
+                    <span className="drawer-callout-cta">抽出选片 ▶</span>
                   </>
                 ) : (
                   <span className="drawer-callout-hint">
-                    点击柜内任意铁皮胶卷盒 · 炸开进入绝区零选片舞台
+                    悬停立起铁皮胶卷盒 · 点击切入胶卷放映库
                   </span>
                 )}
               </div>
@@ -1235,7 +1289,7 @@ export function PainterlyCinemaRoom({
         <div
           ref={discVoidRef}
           className={cn('disc-void-stage', mode === 'disc' && 'is-active')}
-          style={mode === 'exploding' ? { opacity: 0, pointerEvents: 'none' } : undefined}
+          style={mode === 'exploding' ? { pointerEvents: 'none' } : undefined}
           aria-hidden={mode !== 'disc'}
         >
           <ZzzFilmVaultStage
