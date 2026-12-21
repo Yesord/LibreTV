@@ -12,7 +12,7 @@ import {
 import { JewelCaseVisual, type ArchiveCaseItem } from '@/components/disc-drawer-stage';
 import { SmartImage } from '@/components/smart-image';
 import { useAppStore } from '@/lib/store';
-import { cn } from '@/lib/utils';
+import { buildImageCandidates, cn } from '@/lib/utils';
 
 export type RoomStage = 'room' | 'disc';
 
@@ -76,7 +76,7 @@ const CABINET_DRAWER_SLOTS: Array<{
   },
 ];
 
-// 3 排紧压侧放透明碟片盒（铺满整只胡桃木抽屉：后排 12 + 中排 14 + 前排 16 = 42 盒）
+// 2 排紧压侧放透明碟片盒（后排 12 + 前排 14 = 26 盒，墙到墙铺满木抽屉内腔且大幅降低首帧挂载开销）
 const PACKED_DRAWER_ROWS: Array<{
   id: string;
   count: number;
@@ -89,9 +89,8 @@ const PACKED_DRAWER_ROWS: Array<{
   brightness: number;
   zBase: number;
 }> = [
-  { id: 'back', count: 12, top: '21%', leftStart: 23.0, leftEnd: 77.0, scale: 0.72, ry: -66, rx: 14, brightness: 0.74, zBase: 10 },
-  { id: 'mid', count: 14, top: '30.5%', leftStart: 17.5, leftEnd: 82.5, scale: 0.86, ry: -64, rx: 12, brightness: 0.88, zBase: 30 },
-  { id: 'front', count: 16, top: '40%', leftStart: 12.0, leftEnd: 88.0, scale: 1.0, ry: -62, rx: 10, brightness: 1.0, zBase: 50 },
+  { id: 'back', count: 12, top: '23%', leftStart: 22.0, leftEnd: 78.0, scale: 0.78, ry: -65, rx: 13, brightness: 0.76, zBase: 10 },
+  { id: 'front', count: 14, top: '37.5%', leftStart: 12.5, leftEnd: 87.5, scale: 1.0, ry: -62, rx: 10, brightness: 1.0, zBase: 40 },
 ];
 
 const PACKED_CASE_SLOTS = PACKED_DRAWER_ROWS.flatMap((row) =>
@@ -101,7 +100,7 @@ const PACKED_CASE_SLOTS = PACKED_DRAWER_ROWS.flatMap((row) =>
     const tiltJitter = ((idx * 7) % 5) - 2;
     return {
       key: `${row.id}-${idx}`,
-      itemIdx: idx + (row.id === 'mid' ? 3 : row.id === 'front' ? 6 : 0),
+      itemIdx: idx + (row.id === 'front' ? 5 : 0),
       left: `${left.toFixed(2)}%`,
       top: row.top,
       zIndex: row.zBase + (row.count - Math.abs(idx - Math.floor(row.count / 2))),
@@ -111,18 +110,14 @@ const PACKED_CASE_SLOTS = PACKED_DRAWER_ROWS.flatMap((row) =>
   })
 );
 
-// 24 道确定性放射光学细线（rAF 直接驱动 GPU transform/opacity）
+// 24 道确定性放射光学细线（单一 2D Canvas 爆发绘制，零 DOM style recalc）
 const BURST_SHARDS = Array.from({ length: 24 }, (_, i) => {
-  const angle = i * (360 / 24) + ((i % 3) - 1) * 3.5;
+  const angleRad = ((i * (360 / 24) + ((i % 3) - 1) * 3.5) * Math.PI) / 180;
   const len = 54 + ((i * 31) % 72);
-  const w = i % 4 === 0 ? 2.5 : i % 2 === 0 ? 1.8 : 1.2;
+  const w = i % 4 === 0 ? 2.6 : i % 2 === 0 ? 1.8 : 1.2;
   const color =
-    i % 3 === 0
-      ? 'rgba(253, 230, 138, 0.96)'
-      : i % 3 === 1
-        ? 'rgba(255, 255, 255, 0.95)'
-        : 'rgba(103, 232, 249, 0.9)';
-  return { id: i, angle, len, w, color };
+    i % 3 === 0 ? '#fde68a' : i % 3 === 1 ? '#ffffff' : '#67e8f9';
+  return { id: i, cos: Math.cos(angleRad), sin: Math.sin(angleRad), len, w, color };
 });
 
 // 缓动与插值纯函数
@@ -233,10 +228,7 @@ export function PainterlyCinemaRoom({
   const focusLayerRef = useRef<HTMLDivElement>(null);
   const focusCameraRef = useRef<HTMLDivElement>(null);
   const cavityGlowRef = useRef<HTMLDivElement>(null);
-  const burstLayerRef = useRef<HTMLDivElement>(null);
-  const flashRef = useRef<HTMLDivElement>(null);
-  const ring1Ref = useRef<HTMLDivElement>(null);
-  const ring2Ref = useRef<HTMLDivElement>(null);
+  const burstCanvasRef = useRef<HTMLCanvasElement>(null);
   const discVoidRef = useRef<HTMLDivElement>(null);
   const dustCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -376,6 +368,13 @@ export function PainterlyCinemaRoom({
     return () => window.removeEventListener('resize', syncOrientation);
   }, []);
 
+  // 预解码木抽屉特写底图，消除首次点击时的同步解码掉帧
+  useEffect(() => {
+    const img = new Image();
+    img.src = '/scenes/wooden-drawer-open.jpg';
+    img.decode?.().catch(() => {});
+  }, []);
+
   useEffect(() => {
     setCrtImgFailed(false);
   }, [featuredItem?.cover, imageProxyMode, customImageProxy]);
@@ -415,6 +414,7 @@ export function PainterlyCinemaRoom({
 
       const seed = targetIdx + 1;
       const startTime = performance.now();
+      let burstCleared = true;
 
       const tick = (now: number) => {
         const ms = now - startTime;
@@ -469,12 +469,12 @@ export function PainterlyCinemaRoom({
             fs = lerp(0.86, 1.03, uOpen);
           } else if (ms < 1050) {
             const uDive = easeInCubic((ms - 740) / 310);
-            fy = lerp(0, 3.2, uDive);
-            fs = lerp(1.03, 2.38, uDive);
+            fy = lerp(0, 3.0, uDive);
+            fs = lerp(1.03, 1.82, uDive);
           } else {
             const uBlow = easeOutQuad((ms - 1050) / 230);
-            fy = 3.2;
-            fs = lerp(2.38, 3.85, uBlow);
+            fy = 3.0;
+            fs = lerp(1.82, 2.25, uBlow);
           }
           focusCam.style.transform = `translate3d(0, ${fy.toFixed(2)}%, 0) scale(${fs.toFixed(4)})`;
         }
@@ -490,29 +490,86 @@ export function PainterlyCinemaRoom({
           cavityGlow.style.transform = `scale(${gScale.toFixed(3)})`;
         }
 
-        // ---- Beat 3: 精致光学爆发 (1030 → 1520ms) ----
-        const burstLayer = burstLayerRef.current;
-        if (burstLayer) {
-          if (ms >= 1030 && ms <= 1540) {
-            const bp = clamp((ms - 1030) / 490, 0, 1);
-            burstLayer.style.opacity = '1';
-            burstLayer.style.setProperty('--burst-p', bp.toFixed(4));
-            if (flashRef.current) {
+        // ---- Beat 3: 单一 1× DPR 2D Canvas 光学爆发 (1030 → 1540ms，零 DOM 样式重算) ----
+        const burstCanvas = burstCanvasRef.current;
+        if (burstCanvas) {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          if (burstCanvas.width !== vw || burstCanvas.height !== vh) {
+            burstCanvas.width = vw;
+            burstCanvas.height = vh;
+          }
+          const bCtx = burstCanvas.getContext('2d');
+          if (bCtx) {
+            if (ms >= 1030 && ms <= 1540) {
+              burstCleared = false;
+              const bp = clamp((ms - 1030) / 490, 0, 1);
+              const cx = vw * 0.5;
+              const cy = vh * 0.5;
+              const vmax = Math.max(vw, vh);
+
+              bCtx.clearRect(0, 0, vw, vh);
+
+              // 中心光学闪爆
               const fo = bp < 0.14 ? bp / 0.14 : Math.max(0, 1 - (bp - 0.14) / 0.56);
-              flashRef.current.style.opacity = (fo * 0.92).toFixed(3);
-              flashRef.current.style.transform = `scale(${(0.2 + easeOutExpo(bp) * 2.5).toFixed(3)})`;
-            }
-            if (ring1Ref.current) {
-              ring1Ref.current.style.opacity = Math.max(0, 1 - bp * 1.15).toFixed(3);
-              ring1Ref.current.style.transform = `scale(${(0.12 + easeOutQuart(bp) * 4.2).toFixed(3)})`;
-            }
-            if (ring2Ref.current) {
+              if (fo > 0.01) {
+                const fRadius = vmax * (0.08 + easeOutExpo(bp) * 0.34);
+                const grad = bCtx.createRadialGradient(cx, cy, 0, cx, cy, fRadius);
+                grad.addColorStop(0, `rgba(255,255,255,${(fo * 0.92).toFixed(3)})`);
+                grad.addColorStop(0.28, `rgba(253,230,138,${(fo * 0.72).toFixed(3)})`);
+                grad.addColorStop(0.58, `rgba(103,232,249,${(fo * 0.28).toFixed(3)})`);
+                grad.addColorStop(1, 'rgba(103,232,249,0)');
+                bCtx.fillStyle = grad;
+                bCtx.beginPath();
+                bCtx.arc(cx, cy, fRadius, 0, Math.PI * 2);
+                bCtx.fill();
+              }
+
+              // 双层冲击波光环
+              const r1Alpha = Math.max(0, 1 - bp * 1.15);
+              if (r1Alpha > 0.01) {
+                bCtx.strokeStyle = `rgba(255,240,200,${(r1Alpha * 0.9).toFixed(3)})`;
+                bCtx.lineWidth = 2;
+                bCtx.beginPath();
+                bCtx.arc(cx, cy, vmax * (0.02 + easeOutQuart(bp) * 0.42), 0, Math.PI * 2);
+                bCtx.stroke();
+              }
               const bp2 = clamp((bp - 0.08) / 0.92, 0, 1);
-              ring2Ref.current.style.opacity = Math.max(0, 1 - bp2 * 1.15).toFixed(3);
-              ring2Ref.current.style.transform = `scale(${(0.08 + easeOutQuart(bp2) * 3.8).toFixed(3)})`;
+              const r2Alpha = Math.max(0, 1 - bp2 * 1.15);
+              if (r2Alpha > 0.01) {
+                bCtx.strokeStyle = `rgba(103,232,249,${(r2Alpha * 0.85).toFixed(3)})`;
+                bCtx.lineWidth = 1.5;
+                bCtx.beginPath();
+                bCtx.arc(cx, cy, vmax * (0.015 + easeOutQuart(bp2) * 0.38), 0, Math.PI * 2);
+                bCtx.stroke();
+              }
+
+              // 24 道放射光学细线
+              const shardAlpha = clamp((1 - bp) * 1.35, 0, 1);
+              if (shardAlpha > 0.01) {
+                bCtx.globalAlpha = shardAlpha;
+                bCtx.lineCap = 'round';
+                const travel = bp * vmax * 0.56;
+                const scaleLen = 0.3 + bp * 1.1;
+                for (let i = 0; i < BURST_SHARDS.length; i++) {
+                  const s = BURST_SHARDS[i];
+                  const sx = cx + s.cos * travel;
+                  const sy = cy + s.sin * travel;
+                  const ex = sx + s.cos * s.len * scaleLen;
+                  const ey = sy + s.sin * s.len * scaleLen;
+                  bCtx.strokeStyle = s.color;
+                  bCtx.lineWidth = s.w;
+                  bCtx.beginPath();
+                  bCtx.moveTo(sx, sy);
+                  bCtx.lineTo(ex, ey);
+                  bCtx.stroke();
+                }
+                bCtx.globalAlpha = 1;
+              }
+            } else if (!burstCleared) {
+              burstCleared = true;
+              bCtx.clearRect(0, 0, vw, vh);
             }
-          } else {
-            burstLayer.style.opacity = '0';
           }
         }
 
@@ -528,11 +585,12 @@ export function PainterlyCinemaRoom({
 
         if (ms >= 1030 && total > 0) {
           for (let i = 0; i < total; i++) {
+            const d = signedCyclicOffset(i, 0, total);
+            if (Math.abs(d) > 4.8) continue;
             const item = items[i];
             const el = discSlotRefs.current.get(item.id);
             if (!el) continue;
 
-            const d = signedCyclicOffset(i, 0, total);
             const isFocused = i === 0;
             const p0: SlotPose = {
               tx: d * 18,
@@ -581,83 +639,108 @@ export function PainterlyCinemaRoom({
     [drawers.length, onDrawerChange, reducedMotion, stopSequenceRaf, setPhaseAttr, onStationChange]
   );
 
-  // 2.5D 阻尼视差（仅在书房静置态启用）
+  const overviewShiftX = isPortrait ? 3.8 : 0;
+
+  // 2.5D 阻尼视差（直接写 roomCameraRef transform，静止后自动休眠 rAF，零 CSS 变量重算）
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
+    const cam = roomCameraRef.current;
+    if (!cam) return;
 
     if (reducedMotion || isModalOpen || mode !== 'room') {
-      root.style.setProperty('--px', '0px');
-      root.style.setProperty('--py', '0px');
-      root.style.setProperty('--rx', '0deg');
-      root.style.setProperty('--ry', '0deg');
       return;
     }
+
+    const applyTransform = (cx: number, cy: number) => {
+      cam.style.transform = `perspective(1400px) translate3d(calc(${(-cx * 11).toFixed(2)}px + ${overviewShiftX}%), ${(-cy * 8.5).toFixed(2)}px, 0) rotateX(${(-cy * 1.15).toFixed(3)}deg) rotateY(${(cx * 1.15).toFixed(3)}deg) scale(1.035)`;
+    };
+
+    let rafId = 0;
+    const tick = () => {
+      rafId = 0;
+      if (modeRef.current !== 'room') return;
+      const cur = pointerCurrentRef.current;
+      const tgt = pointerTargetRef.current;
+      const dx = tgt.x - cur.x;
+      const dy = tgt.y - cur.y;
+      if (Math.abs(dx) < 0.0005 && Math.abs(dy) < 0.0005) {
+        cur.x = tgt.x;
+        cur.y = tgt.y;
+        applyTransform(cur.x, cur.y);
+        return;
+      }
+      cur.x += dx * 0.09;
+      cur.y += dy * 0.09;
+      applyTransform(cur.x, cur.y);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const wake = () => {
+      if (!rafId && modeRef.current === 'room') {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
 
     const onMove = (e: PointerEvent) => {
       const nx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
       const ny = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
       pointerTargetRef.current.x = clamp(nx, -1, 1);
       pointerTargetRef.current.y = clamp(ny, -1, 1);
+      wake();
     };
     const onLeave = () => {
       pointerTargetRef.current.x = 0;
       pointerTargetRef.current.y = 0;
+      wake();
     };
 
+    applyTransform(pointerCurrentRef.current.x, pointerCurrentRef.current.y);
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
 
-    let rafId = 0;
-    const tick = () => {
-      const cur = pointerCurrentRef.current;
-      const tgt = pointerTargetRef.current;
-      cur.x += (tgt.x - cur.x) * 0.08;
-      cur.y += (tgt.y - cur.y) * 0.08;
-
-      root.style.setProperty('--px', `${(-cur.x * 11).toFixed(2)}px`);
-      root.style.setProperty('--py', `${(-cur.y * 8.5).toFixed(2)}px`);
-      root.style.setProperty('--rx', `${(-cur.y * 1.15).toFixed(3)}deg`);
-      root.style.setProperty('--ry', `${(cur.x * 1.15).toFixed(3)}deg`);
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
-
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
-  }, [mode, isModalOpen, reducedMotion]);
+  }, [mode, isModalOpen, reducedMotion, overviewShiftX]);
 
-  // 轻量金色浮尘（仅书房阶段可见）
+  // 轻量金色浮尘（仅书房静置态运行，1× DPR + 预烘焙离屏光点精灵，零每帧 createRadialGradient）
   useEffect(() => {
     const canvas = dustCanvasRef.current;
-    if (!canvas || reducedMotion || mode === 'disc') return;
+    if (!canvas || reducedMotion || mode !== 'room' || isModalOpen) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    type Mote = { x: number; y: number; r: number; vx: number; vy: number; alpha: number; phase: number };
+    // 预烘焙 24×24 径向光晕精灵
+    const sprite = document.createElement('canvas');
+    sprite.width = 24;
+    sprite.height = 24;
+    const sCtx = sprite.getContext('2d');
+    if (sCtx) {
+      const g = sCtx.createRadialGradient(12, 12, 0, 12, 12, 12);
+      g.addColorStop(0, 'rgba(255, 224, 152, 1)');
+      g.addColorStop(0.5, 'rgba(245, 190, 102, 0.4)');
+      g.addColorStop(1, 'rgba(245, 190, 102, 0)');
+      sCtx.fillStyle = g;
+      sCtx.fillRect(0, 0, 24, 24);
+    }
+
+    type Mote = { x: number; y: number; size: number; vx: number; vy: number; alpha: number; phase: number };
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
     };
     resize();
 
-    const motes: Mote[] = Array.from({ length: 24 }, () => ({
+    const motes: Mote[] = Array.from({ length: 20 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.8,
+      size: 6 + Math.random() * 10,
       vx: 0.06 + Math.random() * 0.14,
       vy: -0.05 - Math.random() * 0.11,
       alpha: 0.18 + Math.random() * 0.34,
@@ -681,16 +764,11 @@ export function PainterlyCinemaRoom({
         if (m.x > width + 12) m.x = -10;
 
         const twinkle = 0.65 + 0.35 * Math.sin(ts * 0.0014 + m.phase);
-        const a = m.alpha * twinkle;
-        const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.2);
-        grad.addColorStop(0, `rgba(255, 224, 152, ${a.toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(245, 190, 102, ${(a * 0.4).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(245, 190, 102, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r * 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = m.alpha * twinkle;
+        const half = m.size * 0.5;
+        ctx.drawImage(sprite, m.x - half, m.y - half, m.size, m.size);
       }
+      ctx.globalAlpha = 1;
       rafId = window.requestAnimationFrame(render);
     };
 
@@ -714,7 +792,7 @@ export function PainterlyCinemaRoom({
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reducedMotion, mode]);
+  }, [reducedMotion, mode, isModalOpen]);
 
   // 键盘循环切换与 Escape 返回书房
   useEffect(() => {
@@ -820,8 +898,6 @@ export function PainterlyCinemaRoom({
   };
 
   const virtualCaseIndex = safeCaseIdx - dragDelta / 150;
-
-  const overviewShiftX = isPortrait ? 3.8 : 0;
   const crtRatingText =
     featuredItem?.badge && featuredItem.badge.includes('★') ? featuredItem.badge : '';
   const paginationDots = useMemo(() => {
@@ -854,7 +930,7 @@ export function PainterlyCinemaRoom({
           className="painterly-camera"
           style={{
             transformOrigin: '50% 50%',
-            transform: `perspective(1400px) translate3d(calc(var(--px, 0px) + ${overviewShiftX}%), var(--py, 0px), 0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.035)`,
+            transform: `perspective(1400px) translate3d(${overviewShiftX}%, 0, 0) scale(1.035)`,
           }}
         >
           <div className="painterly-stage">
@@ -1075,11 +1151,14 @@ export function PainterlyCinemaRoom({
                 draggable={false}
               />
 
-              {/* 梯形裁剪内腔：3 排 42 盒侧放透明碟片盒墙到墙铺满 */}
+              {/* 梯形裁剪内腔：2 排 26 盒侧放透明碟片盒墙到墙铺满（零 SmartImage 状态挂载开销） */}
               <div className="painterly-focus-pack">
                 {PACKED_CASE_SLOTS.map((s) => {
                   const coverItem =
                     drawerItems.length > 0 ? drawerItems[s.itemIdx % drawerItems.length] : undefined;
+                  const directSrc = coverItem?.cover
+                    ? buildImageCandidates(coverItem.cover, imageProxyMode, customImageProxy)[0]
+                    : undefined;
                   return (
                     <div
                       key={s.key}
@@ -1094,13 +1173,13 @@ export function PainterlyCinemaRoom({
                     >
                       <span className="drawer-side-spine" />
                       <span className="drawer-side-body">
-                        {coverItem?.cover && (
-                          <SmartImage
-                            url={coverItem.cover}
-                            mode={imageProxyMode}
-                            customProxy={customImageProxy}
+                        {directSrc && (
+                          <img
+                            src={directSrc}
                             alt=""
                             loading="eager"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
                             className="drawer-side-art"
                           />
                         )}
@@ -1123,27 +1202,9 @@ export function PainterlyCinemaRoom({
         </div>
       )}
 
-      {/* Beat 3: rAF 驱动的 GPU 光学爆发层（闪光 + 双层冲击波 + 24 道放射细线） */}
+      {/* Beat 3: 单一 1× DPR 2D Canvas 光学爆发层（闪光 + 双层冲击波 + 24 道放射细线） */}
       {mode === 'transition' && !reducedMotion && (
-        <div ref={burstLayerRef} className="painterly-explosion-layer" aria-hidden="true">
-          <div ref={flashRef} className="explosion-flash" />
-          <div ref={ring1Ref} className="explosion-ring explosion-ring-1" />
-          <div ref={ring2Ref} className="explosion-ring explosion-ring-2" />
-          {BURST_SHARDS.map((s) => (
-            <span
-              key={s.id}
-              className="explosion-shard"
-              style={
-                {
-                  '--shard-angle': `${s.angle}deg`,
-                  '--shard-len': `${s.len}px`,
-                  '--shard-w': `${s.w}px`,
-                  '--shard-color': s.color,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
+        <canvas ref={burstCanvasRef} className="painterly-burst-canvas" aria-hidden="true" />
       )}
 
       {/* Beat 4: 纯黑 `#000` 全屏对角线透明碟片舞台（左上 → 右下循环贯通，零多余导航栏字） */}
@@ -1169,6 +1230,7 @@ export function PainterlyCinemaRoom({
               {drawerItems.map((item, index) => {
                 const d = signedCyclicOffset(index, virtualCaseIndex, drawerItems.length);
                 const abs = Math.abs(d);
+                if (abs > 4.8) return null;
                 const isFocused = index === safeCaseIdx && !isDragging && mode === 'disc';
                 const pose = computeDiagonalSlot(d, isFocused);
 
@@ -1227,6 +1289,7 @@ export function PainterlyCinemaRoom({
                       imageProxyMode={imageProxyMode}
                       customImageProxy={customImageProxy}
                       active={isFocused}
+                      eager={abs <= 3.5}
                     />
                   </div>
                 );
@@ -1301,8 +1364,8 @@ export function PainterlyCinemaRoom({
         )}
       </div>
 
-      {/* 轻量金色浮尘（仅书房阶段可见） */}
-      {!reducedMotion && mode !== 'disc' && (
+      {/* 轻量金色浮尘（仅书房静置态渲染运行） */}
+      {!reducedMotion && mode === 'room' && !isModalOpen && (
         <canvas ref={dustCanvasRef} className="painterly-dust-canvas" aria-hidden="true" />
       )}
     </div>

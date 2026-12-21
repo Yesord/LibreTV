@@ -551,6 +551,13 @@ export function CinemaMotion() {
     const setCursorCls = (cls: string, on: boolean) => {
       document.documentElement.classList.toggle(cls, on);
     };
+    let lastHoverTarget: EventTarget | null = null;
+    let prevNative = false;
+    let prevText = false;
+    let prevCard = false;
+    let prevHover = false;
+    let cursorDirty = false;
+    let lastRenderedProg = -1;
 
     if (isFinePointer) {
       cursorDot = document.createElement('div');
@@ -572,12 +579,16 @@ export function CinemaMotion() {
       state.normMouseY = clamp(e.clientY / Math.max(state.viewH, 1), 0, 1);
 
       if (!isFinePointer) return;
+      cursorDirty = true;
       if (!state.pointerMoved) {
         state.pointerMoved = true;
         ringX = e.clientX;
         ringY = e.clientY;
         setCursorCls('cinema-cursor-visible', true);
       }
+      if (e.target === lastHoverTarget) return;
+      lastHoverTarget = e.target;
+
       const el = e.target as HTMLElement | null;
       const isNative = Boolean(el?.closest('.art-video-player, video, iframe'));
       const isText = Boolean(el?.closest('input, textarea, select, [contenteditable="true"]'));
@@ -587,16 +598,31 @@ export function CinemaMotion() {
         Boolean(el?.closest('.card, .disc-jewel-slot, .disc-shelf-card, .unbox-lid, .unbox-pull-tab'));
       const isInteractive = Boolean(el?.closest('a, button, label, [role="button"]'));
 
-      setCursorCls('cinema-cursor-native', isNative);
-      setCursorCls('cinema-cursor-text', isText);
-      setCursorCls('cinema-cursor-card', !isNative && !isText && isCard);
-      setCursorCls('cinema-cursor-hover', !isNative && !isText && !isCard && isInteractive);
+      const nextCard = !isNative && !isText && isCard;
+      const nextHover = !isNative && !isText && !isCard && isInteractive;
+      if (isNative !== prevNative) {
+        prevNative = isNative;
+        setCursorCls('cinema-cursor-native', isNative);
+      }
+      if (isText !== prevText) {
+        prevText = isText;
+        setCursorCls('cinema-cursor-text', isText);
+      }
+      if (nextCard !== prevCard) {
+        prevCard = nextCard;
+        setCursorCls('cinema-cursor-card', nextCard);
+      }
+      if (nextHover !== prevHover) {
+        prevHover = nextHover;
+        setCursorCls('cinema-cursor-hover', nextHover);
+      }
       targetScale = isCard ? 1.48 : isInteractive ? 1.32 : 1;
     };
 
     const onPointerDown = (e: PointerEvent) => {
       if (!isFinePointer || (e.pointerType && e.pointerType !== 'mouse')) return;
       state.pointerDown = true;
+      cursorDirty = true;
       setCursorCls('cinema-cursor-down', true);
       const el = e.target as HTMLElement | null;
       if (el?.closest('.art-video-player, video, input, textarea')) return;
@@ -610,6 +636,7 @@ export function CinemaMotion() {
 
     const onPointerUp = () => {
       state.pointerDown = false;
+      cursorDirty = true;
       setCursorCls('cinema-cursor-down', false);
     };
     const onMouseLeave = () => setCursorCls('cinema-cursor-visible', false);
@@ -781,6 +808,10 @@ export function CinemaMotion() {
     };
 
     const scanDOM = () => {
+      if (disableBgWebGL) {
+        watchVideos();
+        return;
+      }
       document.querySelectorAll<HTMLElement>('.card').forEach((card, i) => bindCard(card, i));
       document
         .querySelectorAll<HTMLElement>('header nav button, header nav a, .cinema-magnetic')
@@ -840,14 +871,17 @@ export function CinemaMotion() {
       if (!state.hidden) {
         if (renderWebGL) renderWebGL(dt);
 
-        // Scroll progress filament
+        // Scroll progress filament (only write DOM when value changed)
         const targetProg = state.maxScroll > 10 ? clamp(state.scrollY / state.maxScroll, 0, 1) : 0;
         smoothProgress = lerp(smoothProgress, targetProg, 1 - Math.exp(-14 * dt));
         if (Math.abs(smoothProgress - targetProg) < 0.0005) smoothProgress = targetProg;
-        progressBar.style.transform = `scaleX(${smoothProgress.toFixed(4)})`;
+        if (Math.abs(smoothProgress - lastRenderedProg) > 0.0005) {
+          lastRenderedProg = smoothProgress;
+          progressBar.style.transform = `scaleX(${smoothProgress.toFixed(4)})`;
+        }
 
-        // Cursor lens
-        if (cursorDot && cursorRing && state.pointerMoved) {
+        // Cursor lens (only write DOM while moving/scaling)
+        if (cursorDot && cursorRing && state.pointerMoved && cursorDirty) {
           const follow = 1 - Math.exp(-15 * dt);
           ringX = lerp(ringX, state.mouseX, follow);
           ringY = lerp(ringY, state.mouseY, follow);
@@ -855,6 +889,13 @@ export function CinemaMotion() {
           ringScale = lerp(ringScale, wanted, 1 - Math.exp(-16 * dt));
           cursorDot.style.transform = `translate3d(${state.mouseX.toFixed(1)}px,${state.mouseY.toFixed(1)}px,0)`;
           cursorRing.style.transform = `translate3d(${ringX.toFixed(1)}px,${ringY.toFixed(1)}px,0) scale(${ringScale.toFixed(3)})`;
+          if (
+            Math.abs(ringX - state.mouseX) < 0.05 &&
+            Math.abs(ringY - state.mouseY) < 0.05 &&
+            Math.abs(ringScale - wanted) < 0.002
+          ) {
+            cursorDirty = false;
+          }
         }
 
         // 2nd-order damped 3D card springs

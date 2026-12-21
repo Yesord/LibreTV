@@ -83,10 +83,19 @@ export function DiscUnboxModal({
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(Boolean(target), panelRef);
 
-  // 开合状态（0 = 闭合，1 = 完全打开）——拖拽、点击、键盘共享同一状态
-  const [openProgress, setOpenProgress] = useState(0);
+  // 开合状态（0 = 闭合，1 = 完全打开）——低频布尔状态仅跨越阈值时触发 React 更新，
+  // 拖拽/弹簧每一帧全部直写 DOM refs，彻底消除 768 行弹窗的全量 React 重渲染
   const [isOpen, setIsOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [isDraggingLid, setIsDraggingLid] = useState(false);
+
+  const lidRef = useRef<HTMLDivElement>(null);
+  const lidSheenRef = useRef<HTMLDivElement>(null);
+  const discWrapRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
+  const progressTextRef = useRef<HTMLSpanElement>(null);
+  const waveformRef = useRef<HTMLDivElement>(null);
+  const revealedRef = useRef(false);
 
   const progressRef = useRef(0);
   const velocityRef = useRef(0);
@@ -132,36 +141,78 @@ export function DiscUnboxModal({
       });
   }, [customAPIs, envSources, selectedKeys]);
 
-  // 弹簧驱动平滑过渡到目标开合角（松手自动补完或平滑合回）
-  const animateTo = useCallback((goal: 0 | 1) => {
-    cancelAnimationFrame(springRafRef.current);
-    targetProgressRef.current = goal;
-    setIsOpen(goal === 1);
+  // 将开合进度直接写入 GPU transform / opacity，零 React 重渲染
+  const applyProgressToDom = useCallback((p: number) => {
+    const lidAngle = -(p * 156);
+    const discLift = Math.max(0, (p - 0.35) / 0.65);
+    const shadowOpacity = clamp(0.62 - p * 0.42, 0.14, 0.62);
 
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = clamp((now - last) / 1000, 0.001, 0.032);
-      last = now;
-      const k = 210;
-      const d = 22;
-      const force = (targetProgressRef.current - progressRef.current) * k - velocityRef.current * d;
-      velocityRef.current += force * dt;
-      progressRef.current = clamp(progressRef.current + velocityRef.current * dt, 0, 1);
-      setOpenProgress(progressRef.current);
+    if (lidRef.current) {
+      lidRef.current.style.transform = `rotateY(${lidAngle.toFixed(2)}deg)`;
+    }
+    if (lidSheenRef.current) {
+      lidSheenRef.current.style.opacity = (0.35 + Math.sin(p * Math.PI) * 0.45).toFixed(3);
+      lidSheenRef.current.style.transform = `translate3d(${((p - 0.5) * 32).toFixed(1)}%, 0, 0)`;
+    }
+    if (discWrapRef.current) {
+      discWrapRef.current.style.transform = `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(4 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`;
+    }
+    if (shadowRef.current) {
+      shadowRef.current.style.opacity = shadowOpacity.toFixed(3);
+      shadowRef.current.style.transform = `translate3d(${(-p * 24).toFixed(1)}px, 14px, -24px) scaleX(${(1 + p * 0.25).toFixed(3)})`;
+    }
+    if (progressTextRef.current) {
+      progressTextRef.current.textContent = `${Math.round(p * 100)}%`;
+    }
+    if (waveformRef.current) {
+      waveformRef.current.style.transform = `scaleY(${(0.35 + p * 0.65).toFixed(3)})`;
+    }
 
-      if (
-        Math.abs(targetProgressRef.current - progressRef.current) < 0.002 &&
-        Math.abs(velocityRef.current) < 0.01
-      ) {
-        progressRef.current = targetProgressRef.current;
-        velocityRef.current = 0;
-        setOpenProgress(targetProgressRef.current);
-        return;
-      }
-      springRafRef.current = requestAnimationFrame(step);
-    };
-    springRafRef.current = requestAnimationFrame(step);
+    const nextRevealed = p > 0.52 || (targetProgressRef.current === 1 && p > 0.48);
+    if (nextRevealed !== revealedRef.current) {
+      revealedRef.current = nextRevealed;
+      setRevealed(nextRevealed);
+    }
   }, []);
+
+  // 弹簧驱动平滑过渡到目标开合角（松手自动补完或平滑合回）
+  const animateTo = useCallback(
+    (goal: 0 | 1) => {
+      cancelAnimationFrame(springRafRef.current);
+      targetProgressRef.current = goal;
+      setIsOpen(goal === 1);
+
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = clamp((now - last) / 1000, 0.001, 0.032);
+        last = now;
+        const k = 210;
+        const d = 22;
+        const force = (targetProgressRef.current - progressRef.current) * k - velocityRef.current * d;
+        velocityRef.current += force * dt;
+        progressRef.current = clamp(progressRef.current + velocityRef.current * dt, 0, 1);
+        applyProgressToDom(progressRef.current);
+
+        if (
+          Math.abs(targetProgressRef.current - progressRef.current) < 0.002 &&
+          Math.abs(velocityRef.current) < 0.01
+        ) {
+          progressRef.current = targetProgressRef.current;
+          velocityRef.current = 0;
+          applyProgressToDom(targetProgressRef.current);
+          const finalRev = targetProgressRef.current === 1;
+          if (revealedRef.current !== finalRev) {
+            revealedRef.current = finalRev;
+            setRevealed(finalRev);
+          }
+          return;
+        }
+        springRafRef.current = requestAnimationFrame(step);
+      };
+      springRafRef.current = requestAnimationFrame(step);
+    },
+    [applyProgressToDom]
+  );
 
   const toggleLid = useCallback(() => {
     animateTo(progressRef.current >= 0.5 ? 0 : 1);
@@ -169,14 +220,16 @@ export function DiscUnboxModal({
 
   useEffect(() => () => cancelAnimationFrame(springRafRef.current), []);
 
-  // 每次打开新碟片盒时：重置为合盖态并轻提示半秒微抬，等待用户拖拽或点击开盒
+  // 每次打开新碟片盒时：重置为合盖态并等待用户拖拽或点击开盒
   useEffect(() => {
     cancelAnimationFrame(springRafRef.current);
     progressRef.current = 0;
     velocityRef.current = 0;
     targetProgressRef.current = 0;
-    setOpenProgress(0);
+    revealedRef.current = false;
+    setRevealed(false);
     setIsOpen(false);
+    applyProgressToDom(0);
     setDetail(null);
     setError('');
     setReversed(false);
@@ -328,7 +381,7 @@ export function DiscUnboxModal({
     const raw = clamp(st.startProgress + -dx / 220, 0, 1);
     const damped = raw < 0.12 ? raw * 0.85 : raw > 0.9 ? 0.9 + (raw - 0.9) * 0.75 : raw;
     progressRef.current = clamp(damped, 0, 1);
-    setOpenProgress(progressRef.current);
+    applyProgressToDom(progressRef.current);
   };
 
   const onLidPointerUp = (e: React.PointerEvent<HTMLElement>) => {
@@ -397,15 +450,11 @@ export function DiscUnboxModal({
     remarks && ['状态', remarks],
   ].filter(Boolean) as [string, string][];
 
-  // 物理开合角度与接触阴影、碟片浮出计算
-  const lidAngle = -(openProgress * 156);
-  const discLift = Math.max(0, (openProgress - 0.35) / 0.65);
-  const shadowOpacity = clamp(0.62 - openProgress * 0.42, 0.14, 0.62);
-  const revealed = openProgress > 0.52 || isOpen;
+  const isCaseRevealed = revealed || isOpen;
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/88 backdrop-blur-xl p-0 sm:p-4 overflow-y-auto animate-fade-in"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/92 p-0 sm:p-4 overflow-y-auto animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -425,7 +474,7 @@ export function DiscUnboxModal({
             <span>{code}</span>
             <span className="hidden sm:inline text-zinc-600">·</span>
             <span className="hidden sm:inline">
-              {revealed ? 'CASE OPENED · DISC READY' : 'PULL TAB TO UNBOX'}
+              {isCaseRevealed ? 'CASE OPENED · DISC READY' : 'PULL TAB TO UNBOX'}
             </span>
           </div>
 
@@ -454,12 +503,13 @@ export function DiscUnboxModal({
             <div className="unbox-stage">
               {/* 盒体底盘 + 内部旋转碟片 */}
               <div className="unbox-case-assembly">
-                {/* 动态接触阴影（随盒盖开合角度衰减移动） */}
+                {/* 动态接触阴影（随盒盖开合角度衰减移动，ref 直驱零重渲染） */}
                 <div
+                  ref={shadowRef}
                   className="unbox-contact-shadow"
                   style={{
-                    opacity: shadowOpacity,
-                    transform: `translate3d(${(-openProgress * 24).toFixed(1)}px, 14px, -24px) scaleX(${(1 + openProgress * 0.25).toFixed(3)})`,
+                    opacity: 0.62,
+                    transform: 'translate3d(0px, 14px, -24px) scaleX(1)',
                   }}
                   aria-hidden="true"
                 />
@@ -478,9 +528,10 @@ export function DiscUnboxModal({
 
                     {/* 内部产品：写实 120mm 压制光学碟片（盒盖打开后向前浮出并缓缓旋转） */}
                     <div
+                      ref={discWrapRef}
                       className="unbox-disc"
                       style={{
-                        transform: `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(4 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`,
+                        transform: 'translate3d(0px, 0px, 4px) scale(1)',
                       }}
                     >
                       <OpticalDiscVisual
@@ -489,8 +540,8 @@ export function DiscUnboxModal({
                         code={code}
                         imageProxyMode={imageProxyMode}
                         customImageProxy={customImageProxy}
-                        seated={!revealed}
-                        spinning={revealed}
+                        seated={!isCaseRevealed}
+                        spinning={isCaseRevealed}
                         eager
                         className="w-full h-full"
                       />
@@ -498,26 +549,29 @@ export function DiscUnboxModal({
                   </div>
                 </div>
 
-                {/* 绕左侧真实铰链开启的透明盒盖（transform-origin: left center） */}
+                {/* 绕左侧真实铰链开启的透明盒盖（transform-origin: left center，ref 直驱） */}
                 <div
+                  ref={lidRef}
                   className={cn('unbox-lid', isDraggingLid && 'is-dragging')}
                   style={{
-                    transform: `rotateY(${lidAngle.toFixed(2)}deg)`,
+                    transform: 'rotateY(0deg)',
                   }}
                   onPointerDown={onLidPointerDown}
                   onPointerMove={onLidPointerMove}
                   onPointerUp={onLidPointerUp}
                   onPointerCancel={onLidPointerUp}
                 >
-                  {/* 盒盖正面玻璃光泽（随角度偏移产生真实折光） */}
-                  <div
-                    className="unbox-lid-sheen"
-                    style={{
-                      opacity: 0.35 + Math.sin(openProgress * Math.PI) * 0.45,
-                      backgroundPosition: `${Math.round(openProgress * 100)}% 50%`,
-                    }}
-                    aria-hidden="true"
-                  />
+                  {/* 盒盖正面玻璃光泽裁切层（GPU translate3d 滑动，零 background-position 重绘） */}
+                  <div className="unbox-lid-glass-clip" aria-hidden="true">
+                    <div
+                      ref={lidSheenRef}
+                      className="unbox-lid-sheen"
+                      style={{
+                        opacity: 0.35,
+                        transform: 'translate3d(-16%, 0, 0)',
+                      }}
+                    />
+                  </div>
                   {/* 左侧金属铰链轴扣与注塑内页限位凸点 */}
                   <span className="unbox-hinge top" aria-hidden="true" />
                   <span className="unbox-hinge bottom" aria-hidden="true" />
@@ -534,7 +588,7 @@ export function DiscUnboxModal({
 
                   {/* 右侧实物拉片（拖拽开启手柄） */}
                   <div
-                    className={cn('unbox-pull-tab', revealed && 'is-open')}
+                    className={cn('unbox-pull-tab', isCaseRevealed && 'is-open')}
                     role="button"
                     tabIndex={0}
                     aria-label={isOpen ? '合上碟片盒盖' : '向左拖拽拉片或点击打开碟片盒'}
@@ -547,7 +601,7 @@ export function DiscUnboxModal({
                   >
                     <span className="unbox-pull-grip" />
                     <span className="unbox-pull-hint">
-                      {revealed ? '合盖' : '← 拉片开盒'}
+                      {isCaseRevealed ? '合盖' : '← 拉片开盒'}
                     </span>
                   </div>
                 </div>
@@ -556,8 +610,8 @@ export function DiscUnboxModal({
 
             {/* 拖拽/开合进度提示条 */}
             <div className="mt-4 flex items-center gap-3 text-[11px] font-mono text-zinc-400">
-              <span>{revealed ? '已开盒 · 碟片就绪' : '向左拖拽右侧拉片，或点击盒盖 / 按空格键开盒'}</span>
-              <span className="text-amber-300/90 tabular-nums">{Math.round(openProgress * 100)}%</span>
+              <span>{isCaseRevealed ? '已开盒 · 碟片就绪' : '向左拖拽右侧拉片，或点击盒盖 / 按空格键开盒'}</span>
+              <span ref={progressTextRef} className="text-amber-300/90 tabular-nums">0%</span>
             </div>
 
             {/* 居中片名 + 副标 + 光学声波装饰（致敬参考图 1） */}
@@ -574,15 +628,20 @@ export function DiscUnboxModal({
                 .join(' · ') || '35MM PRIVATE SCREENING'}
             </p>
 
-            {/* 装饰性声轨波形条 */}
-            <div className="unbox-waveform mt-4" aria-hidden="true">
+            {/* 装饰性声轨波形条（整组 scaleY GPU 缩放，零 68 节点逐帧 height 重排） */}
+            <div
+              ref={waveformRef}
+              className="unbox-waveform mt-4"
+              style={{ transform: 'scaleY(0.35)' }}
+              aria-hidden="true"
+            >
               {WAVEFORM_BARS.map((h, i) => (
                 <span
                   key={i}
                   className="unbox-waveform-bar"
                   style={{
-                    height: `${Math.round(h * (0.35 + openProgress * 0.65))}%`,
-                    opacity: revealed ? 0.55 : 0.2,
+                    height: `${h}%`,
+                    opacity: isCaseRevealed ? 0.55 : 0.22,
                   }}
                 />
               ))}
@@ -590,7 +649,7 @@ export function DiscUnboxModal({
           </div>
 
           {/* 下半区：开盒后平滑展露的档案信息、旋转实体碟、片源切换与装片放映按钮 */}
-          <div className={cn('unbox-reveal-body mt-7', revealed && 'is-revealed')}>
+          <div className={cn('unbox-reveal-body mt-7', isCaseRevealed && 'is-revealed')}>
             {/* 左文右表 + 旋转完整光碟（精准致敬参考图 1 排版） */}
             <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_auto] gap-6 items-center pb-6 border-b border-white/10 min-w-0">
               <div className="space-y-4 min-w-0">
@@ -650,7 +709,7 @@ export function DiscUnboxModal({
                     code={code}
                     imageProxyMode={imageProxyMode}
                     customImageProxy={customImageProxy}
-                    spinning={revealed}
+                    spinning={isCaseRevealed}
                     className="w-full h-full"
                   />
                 </div>

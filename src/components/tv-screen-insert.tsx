@@ -89,7 +89,7 @@ export function TvScreenInsert({
       const spark = sparkRef.current;
       const disc = discRef.current;
 
-      // 镜头连续推进：1.03 → 1.16（装碟）→ 1.82（贴近机身）→ 3.85（穿入屏幕）
+      // 镜头连续推进：1.03 → 1.16（装碟）→ 1.82（贴近机身）→ 2.65（穿入屏幕，避免超高倍率巨量光栅化）
       if (camera) {
         let scale = 1.03;
         if (ms < 440) {
@@ -97,9 +97,9 @@ export function TvScreenInsert({
         } else if (ms < 980) {
           scale = lerp(1.16, 1.82, easeInOutCubic((ms - 440) / 540));
         } else {
-          scale = lerp(1.82, 3.85, easeInCubic((ms - 980) / 570));
+          scale = lerp(1.82, 2.65, easeInCubic((ms - 980) / 570));
         }
-        camera.style.transform = `scale(${scale.toFixed(4)})`;
+        camera.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
       }
 
       // 透明 120mm 光碟从右下飞入复古电视
