@@ -14,6 +14,7 @@ import { buildWatchUrl, cn, validateSourceUrl } from '@/lib/utils';
 import type { AggregatedGroup } from './video-card';
 import { OpticalDiscVisual } from './disc-drawer-stage';
 import { SmartImage } from './smart-image';
+import { SteelCanisterClasp } from './steel-clasp';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { useFocusTrap } from './use-focus-trap';
 import { useToast } from './toast';
@@ -27,12 +28,14 @@ export type UnboxTarget =
       rating?: string;
       code?: string;
       subtitle?: string;
+      startOpen?: boolean;
     }
   | {
       kind: 'group';
       group: AggregatedGroup;
       initialItem?: SearchResultItem;
       code?: string;
+      startOpen?: boolean;
     };
 
 const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
@@ -151,7 +154,7 @@ export function DiscUnboxModal({
     const shadowOpacity = clamp(0.62 - p * 0.42, 0.14, 0.62);
 
     if (lidRef.current) {
-      lidRef.current.style.transform = `rotateY(${lidAngle.toFixed(2)}deg)`;
+      lidRef.current.style.transform = `translateZ(14px) rotateY(${lidAngle.toFixed(2)}deg)`;
     }
     if (lidSheenRef.current) {
       lidSheenRef.current.style.opacity = (0.35 + Math.sin(p * Math.PI) * 0.45).toFixed(3);
@@ -162,7 +165,7 @@ export function DiscUnboxModal({
       lidPosterRef.current.style.opacity = p > 0.56 ? '0' : '1';
     }
     if (discWrapRef.current) {
-      discWrapRef.current.style.transform = `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(4 + discLift * 28).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`;
+      discWrapRef.current.style.transform = `translate3d(${(discLift * 8).toFixed(1)}px, ${(-discLift * 6).toFixed(1)}px, ${(2 + discLift * 18).toFixed(1)}px) scale(${(1 + discLift * 0.04).toFixed(3)})`;
     }
     if (shadowRef.current) {
       shadowRef.current.style.opacity = shadowOpacity.toFixed(3);
@@ -227,21 +230,26 @@ export function DiscUnboxModal({
 
   useEffect(() => () => cancelAnimationFrame(springRafRef.current), []);
 
-  // 每次打开新碟片盒时：重置为合盖态并等待用户拖拽或点击开盒
+  // 每次打开新碟片盒时：如果已从主舞台拉扣打开则直接呈现开盖态，否则闭合等待拖拽铁扣
   useEffect(() => {
     cancelAnimationFrame(springRafRef.current);
-    progressRef.current = 0;
+    const initialOpen = Boolean(target?.startOpen);
+    progressRef.current = initialOpen ? 1 : 0;
     velocityRef.current = 0;
-    targetProgressRef.current = 0;
-    revealedRef.current = false;
-    setRevealed(false);
-    setIsOpen(false);
-    applyProgressToDom(0);
+    targetProgressRef.current = initialOpen ? 1 : 0;
+    revealedRef.current = initialOpen;
+    setRevealed(initialOpen);
+    setIsOpen(initialOpen);
+    // 下一微任务写入 DOM ref，确保挂载节点已完成初始化
+    const rafInit = requestAnimationFrame(() => {
+      applyProgressToDom(initialOpen ? 1 : 0);
+    });
     setDetail(null);
     setError('');
     setReversed(false);
 
     if (!target) {
+      cancelAnimationFrame(rafInit);
       setMatchedItems([]);
       setSelectedItem(null);
       return;
@@ -252,7 +260,7 @@ export function DiscUnboxModal({
       setMatchedItems(items);
       setSelectedItem(target.initialItem ?? items[0] ?? null);
       setSearchingSources(false);
-      return;
+      return () => cancelAnimationFrame(rafInit);
     }
 
     // 推荐片库打开：后台自动用服务端启用的片源检索匹配片源
@@ -282,6 +290,7 @@ export function DiscUnboxModal({
       });
 
     return () => {
+      cancelAnimationFrame(rafInit);
       cancelled = true;
       controller.abort();
     };
@@ -536,12 +545,12 @@ export function DiscUnboxModal({
                   <div className="unbox-base-tray">
                     <div className="jewel-tray-well" aria-hidden="true" />
 
-                    {/* 内部产品：写实 35mm 多孔锈迹金属电影胶卷盘（盒盖打开后向前浮出并缓缓旋转） */}
+                    {/* 内部产品：写实 35mm 多孔锈迹金属电影胶卷盘（盒盖闭时位于盒盖后方 Z=2px，开盖后前浮旋转） */}
                     <div
                       ref={discWrapRef}
                       className="unbox-disc"
                       style={{
-                        transform: 'translate3d(0px, 0px, 4px) scale(1)',
+                        transform: 'translate3d(0px, 0px, 2px) scale(1)',
                       }}
                     >
                       <OpticalDiscVisual
@@ -560,12 +569,12 @@ export function DiscUnboxModal({
                   </div>
                 </div>
 
-                {/* 绕左侧真实铰链开启的写实锈迹铁皮盒盖（transform-origin: left center，ref 直驱） */}
+                {/* 绕左侧真实铰链开启的写实锈迹铁皮盒盖（Z=14px 严格遮挡闭合态胶卷盘） */}
                 <div
                   ref={lidRef}
                   className={cn('unbox-lid is-steel-lid', isDraggingLid && 'is-dragging')}
                   style={{
-                    transform: 'rotateY(0deg)',
+                    transform: 'translateZ(14px) rotateY(0deg)',
                   }}
                   onPointerDown={onLidPointerDown}
                   onPointerMove={onLidPointerMove}
@@ -614,31 +623,25 @@ export function DiscUnboxModal({
                     <span>{code}</span>
                   </div>
 
-                  {/* 右侧实物铁丝搭扣拉片（拖拽开启手柄） */}
-                  <div
-                    className={cn('unbox-pull-tab', isCaseRevealed && 'is-open')}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={isOpen ? '合上铁皮胶卷盒盖' : '向左拖拽搭扣或点击打开铁皮胶卷盒'}
+                  {/* 右侧写实锻铁铆钉搭扣（完全去塑料感，鼠标向左拖拽开盖） */}
+                  <SteelCanisterClasp
+                    isOpen={isCaseRevealed}
+                    isDragging={isDraggingLid}
+                    ariaLabel={isOpen ? '合上铁皮胶卷盒盖' : '向左拖拽铁盒扣或点击打开铁皮胶卷盒'}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         toggleLid();
                       }
                     }}
-                  >
-                    <span className="unbox-pull-grip" />
-                    <span className="unbox-pull-hint">
-                      {isCaseRevealed ? '合盖' : '← 拉开铁盒搭扣'}
-                    </span>
-                  </div>
+                  />
                 </div>
               </div>
             </div>
 
             {/* 拖拽/开合进度提示条 */}
             <div className="mt-4 flex items-center gap-3 text-[11px] font-mono text-zinc-400">
-              <span>{isCaseRevealed ? '铁盒已开 · 35MM 胶卷就绪' : '向左拖拽右侧铁盒搭扣，或点击盒盖 / 按空格键开盒'}</span>
+              <span>{isCaseRevealed ? '铁盒已开 · 35MM 胶卷就绪' : '按住右侧铁盒扣向左拉开，或点击盒盖 / 按空格键开盒'}</span>
               <span ref={progressTextRef} className="text-[#D9F93D] tabular-nums">0%</span>
             </div>
 

@@ -251,11 +251,11 @@ function ProjectionRoomPage() {
     router.push(`/?s=${encodeURIComponent(q)}`, { scroll: false });
   };
 
-  const handleSelectCase = (drawerIdx: number, item: ArchiveCaseItem) => {
+  const handleSelectCase = (drawerIdx: number, item: ArchiveCaseItem, startOpen = false) => {
     if (drawerIdx === 0 && urlQuery) {
       const group = searchGroups.find((g) => g.key === item.id);
       if (group) {
-        setUnboxTarget({ kind: 'group', group, code: item.code });
+        setUnboxTarget({ kind: 'group', group, code: item.code, startOpen });
         return;
       }
     }
@@ -265,6 +265,7 @@ function ProjectionRoomPage() {
       cover: item.cover,
       code: item.code,
       subtitle: item.subtitle,
+      startOpen,
     });
   };
 

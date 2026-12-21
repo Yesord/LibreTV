@@ -597,7 +597,7 @@ export function CinemaMotion() {
         is3DHover ||
         Boolean(
           el?.closest(
-            '.card, .disc-jewel-slot, .disc-shelf-card, .drawer-canister-slot, .drawer-steel-canister, .zzz-slant-card, .zzz-orbit-slot, .zzz-hero-canister-btn, .unbox-lid, .unbox-pull-tab'
+            '.card, .disc-jewel-slot, .disc-shelf-card, .drawer-canister-slot, .drawer-steel-canister, .zzz-slant-card, .zzz-hero-lid, .steel-clasp, .unbox-lid'
           )
         );
       const isInteractive = Boolean(el?.closest('a, button, label, [role="button"]'));

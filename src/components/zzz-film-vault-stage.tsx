@@ -1,13 +1,13 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 
-import { memo, useMemo, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  JewelCaseVisual,
   OpticalDiscVisual,
   type ArchiveCaseItem,
 } from '@/components/disc-drawer-stage';
 import { SmartImage } from '@/components/smart-image';
+import { SteelCanisterClasp } from '@/components/steel-clasp';
 import { cn } from '@/lib/utils';
 
 export interface VaultDrawerSummary {
@@ -17,8 +17,6 @@ export interface VaultDrawerSummary {
   items: ArchiveCaseItem[];
 }
 
-export type VaultTab = 'select' | 'reel' | 'dossier';
-
 interface ZzzFilmVaultStageProps {
   drawers: VaultDrawerSummary[];
   activeDrawerIdx: number;
@@ -26,7 +24,7 @@ interface ZzzFilmVaultStageProps {
   items: ArchiveCaseItem[];
   activeIndex: number;
   onActiveIndexChange: (idx: number) => void;
-  onOpenCanister: (item: ArchiveCaseItem) => void;
+  onOpenCanister: (item: ArchiveCaseItem, startOpen?: boolean) => void;
   onBackToDrawer: () => void;
   onBackToRoom: () => void;
   imageProxyMode: 'direct' | 'proxy' | 'custom';
@@ -35,24 +33,16 @@ interface ZzzFilmVaultStageProps {
 }
 
 // 绝区零式分区工业强调色（不同片库抽屉切换时背景斜条与高亮控件同步换色）
-const DRAWER_ACCENTS: Array<{ main: string; glow: string; tag: string; code: string }> = [
-  { main: '#D9F93D', glow: 'rgba(217, 249, 61, 0.34)', tag: 'FEATURE · 35MM', code: 'VAULT-01' },
-  { main: '#FACC15', glow: 'rgba(250, 204, 21, 0.34)', tag: 'SERIES · REEL', code: 'VAULT-02' },
-  { main: '#FF6B35', glow: 'rgba(255, 107, 53, 0.36)', tag: 'HOT · MASTER', code: 'VAULT-03' },
-  { main: '#FBBF24', glow: 'rgba(251, 191, 36, 0.34)', tag: 'CLASSIC · ARCHIVE', code: 'VAULT-04' },
-  { main: '#22D3EE', glow: 'rgba(34, 211, 238, 0.32)', tag: 'SCI-FI · LAB', code: 'VAULT-05' },
-  { main: '#FB7185', glow: 'rgba(251, 113, 133, 0.34)', tag: 'ANIME · FRAME', code: 'VAULT-06' },
+const DRAWER_ACCENTS: Array<{ main: string; glow: string; code: string }> = [
+  { main: '#D9F93D', glow: 'rgba(217, 249, 61, 0.34)', code: 'VAULT-01' },
+  { main: '#FACC15', glow: 'rgba(250, 204, 21, 0.34)', code: 'VAULT-02' },
+  { main: '#FF6B35', glow: 'rgba(255, 107, 53, 0.36)', code: 'VAULT-03' },
+  { main: '#FBBF24', glow: 'rgba(251, 191, 36, 0.34)', code: 'VAULT-04' },
+  { main: '#22D3EE', glow: 'rgba(34, 211, 238, 0.32)', code: 'VAULT-05' },
+  { main: '#FB7185', glow: 'rgba(251, 113, 133, 0.34)', code: 'VAULT-06' },
 ];
 
-// 绝区零「装备」页标志性六角环绕坐标（百分比定位，围绕中央放映机镜头核心）
-const HEX_ORBIT_SLOTS: Array<{ left: string; top: string; num: string }> = [
-  { left: '24%', top: '16%', num: '01' },
-  { left: '76%', top: '16%', num: '02' },
-  { left: '10%', top: '50%', num: '03' },
-  { left: '90%', top: '50%', num: '04' },
-  { left: '24%', top: '84%', num: '05' },
-  { left: '76%', top: '84%', num: '06' },
-];
+const clamp = (v: number, min: number, max: number) => (v < min ? min : v > max ? max : v);
 
 function extractRatingTier(badge?: string): { tier: 'S' | 'A'; score: string } {
   const m = badge?.match(/(\d+(?:\.\d+)?)/);
@@ -62,12 +52,10 @@ function extractRatingTier(badge?: string): { tier: 'S' | 'A'; score: string } {
 }
 
 /**
- * 绝区零风格 × 写实/厚涂 35mm 铁皮胶卷选片舞台（零 mix-blend-mode、零 backdrop-filter、纯 GPU 切镜）：
- * - 哑光碳黑工业底 + 大号斜切工业警告条纹与水印；
- * - 左侧：写实锈迹铁皮胶卷盒（竖排手写黑字盒脊 + 海报压纹铁盒面）+ 盒后半探出的旋转多孔金属 35mm 胶片卷盘；
- * - 右侧：支持三态切换——「选片」平行四边形胶卷卡片网格 + 竖排荧光黄 SELECT 轨道 /
- *         「胶卷」绝区零六盘环绕胶卷转盘 + 中央镜头核心 / 「档案」工业参数面板；
- * - 左上角绝区零标志性橘红斜切返回键 + 底部三段胶囊切换条 + 胶片齿孔「影卷」徽章。
+ * 绝区零风格 × 写实铁皮 35mm 胶卷选片舞台：
+ * - 左侧：写实锈迹铁皮胶卷盒（内置真实左铰链盒盖 + 锻铁丝搭扣），直接用鼠标向左拉开铁盒扣即可开盒观影；
+ * - 右侧：满画幅斜切选片卡片网格（彻底去除卡片边缘铁皮，海报 100% 铺满）+ 荧光竖排 SELECT 轨道；
+ * - 精简纯粹：无底部三段切页栏、无多余胶卷页、无“打开铁皮胶卷盒”文字按钮。
  */
 export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
   drawers,
@@ -83,33 +71,171 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
   customImageProxy,
   isActive,
 }: ZzzFilmVaultStageProps) {
-  const [tab, setTab] = useState<VaultTab>('select');
-  const [reelPage, setReelPage] = useState<0 | 1>(0);
-  const [centerImgFailed, setCenterImgFailed] = useState(false);
-
   const safeIdx = items.length > 0 ? Math.min(Math.max(activeIndex, 0), items.length - 1) : 0;
   const activeItem = items[safeIdx];
   const accent = DRAWER_ACCENTS[activeDrawerIdx % DRAWER_ACCENTS.length] ?? DRAWER_ACCENTS[0];
   const activeDrawerObj = drawers[activeDrawerIdx];
 
-  // 六角转盘分组（每页 6 卷，支持 01–06 / 07–12 瞬切）
-  const hasSecondPage = items.length > 6;
-  const effectivePage: 0 | 1 = hasSecondPage ? reelPage : 0;
-  const orbitItems = useMemo(() => {
-    const start = effectivePage * 6;
-    return items.slice(start, start + 6).map((item, offset) => ({
-      item,
-      realIndex: start + offset,
-      slot: HEX_ORBIT_SLOTS[offset],
-    }));
-  }, [items, effectivePage]);
+  // 主铁皮盒盒盖拖拽状态（全 DOM ref 直驱 120fps，零 React 逐帧重渲染）
+  const [isDraggingLid, setIsDraggingLid] = useState(false);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const heroLidRef = useRef<HTMLDivElement>(null);
+  const heroPosterRef = useRef<HTMLDivElement>(null);
+  const heroInnerReelRef = useRef<HTMLDivElement>(null);
+  const heroProgressRef = useRef(0);
+  const heroRafRef = useRef(0);
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    lastX: number;
+    lastTime: number;
+    vx: number;
+    moved: boolean;
+  }>({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    lastX: 0,
+    lastTime: 0,
+    vx: 0,
+    moved: false,
+  });
+
+  const applyHeroLid = useCallback((p: number) => {
+    const angle = -(p * 142);
+    if (heroLidRef.current) {
+      heroLidRef.current.style.transform = `translateZ(12px) rotateY(${angle.toFixed(2)}deg)`;
+    }
+    if (heroPosterRef.current) {
+      heroPosterRef.current.style.opacity = p > 0.56 ? '0' : '1';
+    }
+    if (heroInnerReelRef.current) {
+      const lift = Math.max(0, (p - 0.15) / 0.85);
+      heroInnerReelRef.current.style.transform = `translate3d(${(lift * 12).toFixed(1)}px, 0, ${(2 + lift * 14).toFixed(1)}px) scale(${(0.96 + lift * 0.06).toFixed(3)})`;
+    }
+  }, []);
+
+  const animateHeroLidTo = useCallback(
+    (goal: 0 | 1, onOpened?: () => void) => {
+      cancelAnimationFrame(heroRafRef.current);
+      let vel = 0;
+      let last = performance.now();
+
+      const step = (now: number) => {
+        const dt = clamp((now - last) / 1000, 0.001, 0.032);
+        last = now;
+        const force = (goal - heroProgressRef.current) * 230 - vel * 21;
+        vel += force * dt;
+        heroProgressRef.current = clamp(heroProgressRef.current + vel * dt, 0, 1);
+        applyHeroLid(heroProgressRef.current);
+
+        if (goal === 1 && heroProgressRef.current >= 0.78 && onOpened) {
+          const cb = onOpened;
+          onOpened = undefined;
+          cb();
+        }
+
+        if (Math.abs(goal - heroProgressRef.current) < 0.004 && Math.abs(vel) < 0.02) {
+          heroProgressRef.current = goal;
+          applyHeroLid(goal);
+          if (goal === 1) {
+            // 弹窗打开后复位主铁盒为闭合态，方便关闭弹窗返回时再次体验拉扣
+            window.setTimeout(() => {
+              heroProgressRef.current = 0;
+              applyHeroLid(0);
+            }, 340);
+          }
+          return;
+        }
+        heroRafRef.current = requestAnimationFrame(step);
+      };
+      heroRafRef.current = requestAnimationFrame(step);
+    },
+    [applyHeroLid]
+  );
+
+  // 切换影片时复位铁盒盖
+  useEffect(() => {
+    cancelAnimationFrame(heroRafRef.current);
+    heroProgressRef.current = 0;
+    applyHeroLid(0);
+    setHeroImgFailed(false);
+  }, [activeItem?.id, applyHeroLid]);
+
+  useEffect(() => () => cancelAnimationFrame(heroRafRef.current), []);
+
+  const onHeroPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.stopPropagation();
+    cancelAnimationFrame(heroRafRef.current);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      vx: 0,
+      moved: false,
+    };
+    setIsDraggingLid(true);
+  };
+
+  const onHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    const dx = e.clientX - st.startX;
+    if (Math.abs(dx) > 6) st.moved = true;
+    const now = performance.now();
+    const dt = Math.max(8, now - st.lastTime);
+    st.vx = (e.clientX - st.lastX) / dt;
+    st.lastX = e.clientX;
+    st.lastTime = now;
+
+    // 向左拉开锻铁扣（185px 对应完整开盖行程）
+    const p = clamp(-dx / 185, 0, 1);
+    heroProgressRef.current = p;
+    applyHeroLid(p);
+  };
+
+  const triggerOpenActive = useCallback(() => {
+    if (!activeItem) return;
+    animateHeroLidTo(1, () => onOpenCanister(activeItem, true));
+  }, [activeItem, animateHeroLidTo, onOpenCanister]);
+
+  const onHeroPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    st.active = false;
+    setIsDraggingLid(false);
+    try {
+      e.currentTarget.releasePointerCapture(st.pointerId);
+    } catch {
+      /* 忽略 */
+    }
+
+    if (!st.moved) {
+      triggerOpenActive();
+      return;
+    }
+
+    const shouldOpen = st.vx < -0.32 || heroProgressRef.current >= 0.3;
+    if (shouldOpen) {
+      triggerOpenActive();
+    } else {
+      animateHeroLidTo(0);
+    }
+  };
 
   const stepItem = (delta: number) => {
     if (items.length <= 1) return;
-    const next = (safeIdx + delta + items.length) % items.length;
-    onActiveIndexChange(next);
-    if (next >= 6 && hasSecondPage) setReelPage(1);
-    else if (next < 6) setReelPage(0);
+    onActiveIndexChange((safeIdx + delta + items.length) % items.length);
   };
 
   const ratingInfo = extractRatingTier(activeItem?.badge);
@@ -120,7 +246,7 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
 
   return (
     <div className="zzz-vault-root" style={rootStyle}>
-      {/* 背景层：哑光碳黑点阵 + 大号斜切水印 + 绝区零标志性倾斜工业警示条纹 */}
+      {/* 背景层：哑光碳黑点阵 + 大号斜切水印 + 绝区零倾斜工业警示条纹 */}
       <div className="zzz-vault-bg" aria-hidden="true">
         <div className="zzz-vault-watermark">
           <span>35MM FILM VAULT</span>
@@ -135,7 +261,7 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
         <div className="zzz-stripe-band zzz-stripe-3" />
       </div>
 
-      {/* 顶部控制栏：左上角橘红斜切返回键 + 右上方抽屉快切条（预留右上角全局图标空间） */}
+      {/* 顶部控制栏：左上橘红斜切返回抽屉 + 右上抽屉快切条 */}
       <header className="zzz-topbar">
         <div className="zzz-topbar-left">
           <button
@@ -166,10 +292,7 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
               <button
                 key={d.id}
                 type="button"
-                onClick={() => {
-                  onDrawerChange(idx);
-                  setReelPage(0);
-                }}
+                onClick={() => onDrawerChange(idx)}
                 className={cn('zzz-drawer-chip', selected && 'is-active')}
               >
                 <span className="zzz-drawer-chip-code">{d.code}</span>
@@ -182,15 +305,12 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
 
       {/* 主体不对称双栏舞台 */}
       <div className="zzz-main-grid">
-        {/* 左侧（~45%）：写实锈迹铁皮胶卷盒 + 半探出旋转 35mm 多孔金属胶片卷盘 */}
-        <section className="zzz-hero-stage" aria-label="当前选中胶卷展示">
+        {/* 左侧（~43%）：可鼠标直接拉扣开盖的写实 3D 锈迹铁皮胶卷盒 + 内置多孔金属胶卷盘 */}
+        <section className="zzz-hero-stage" aria-label="当前选中铁皮胶卷盒">
           {activeItem ? (
             <>
-              <div
-                key={`${activeItem.id}-${tab}`}
-                className={cn('zzz-hero-rig', tab === 'reel' && 'is-reel-focus')}
-              >
-                {/* 盒后半探出的写实 35mm 多孔金属胶卷盘（持续慢转，完整露出 6+6 金属圆孔与黑胶卷） */}
+              <div key={activeItem.id} className="zzz-hero-rig">
+                {/* 盒后半探出的写实 35mm 多孔金属胶卷盘 */}
                 <div className="zzz-hero-reel-wrap" aria-hidden="true">
                   <div className="zzz-hero-reel-orbit-ring" />
                   <OpticalDiscVisual
@@ -206,28 +326,108 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
                   />
                 </div>
 
-                {/* 前景写实锈迹铁皮电影胶卷盒（可点击直接开盒） */}
-                <button
-                  type="button"
-                  onClick={() => onOpenCanister(activeItem)}
-                  className="zzz-hero-canister-btn"
-                  aria-label={`打开 ${activeItem.title} 铁皮胶卷盒`}
-                >
-                  <JewelCaseVisual
-                    item={activeItem}
-                    imageProxyMode={imageProxyMode}
-                    customImageProxy={customImageProxy}
-                    active
-                    eager
-                  />
-                  <span className="zzz-hero-canister-tag">
+                {/* 可直接鼠标向左拉开锻铁搭扣的 3D 铰链铁皮胶卷盒 */}
+                <div className="zzz-hero-canister-3d">
+                  <span className="zzz-hero-canister-tag" aria-hidden="true">
                     <span>{activeItem.code}</span>
                     <span>35MM STEEL</span>
                   </span>
-                </button>
+
+                  {/* 铁盒底座 + 内嵌多孔 35mm 金属胶卷盘（向左拉扣掀开盖子时直接显露） */}
+                  <div className="zzz-hero-base">
+                    <div className="zzz-hero-base-spine" aria-hidden="true">
+                      <img
+                        src="/scenes/film-canister-spine.jpg"
+                        alt=""
+                        decoding="async"
+                        draggable={false}
+                        className="film-canister-tex"
+                      />
+                      <span className="film-canister-spine-ink">{activeItem.title}</span>
+                    </div>
+                    <div className="zzz-hero-base-cavity">
+                      <div ref={heroInnerReelRef} className="zzz-hero-inner-reel">
+                        <OpticalDiscVisual
+                          title={activeItem.title}
+                          cover={activeItem.cover}
+                          code={activeItem.code}
+                          imageProxyMode={imageProxyMode}
+                          customImageProxy={customImageProxy}
+                          showPosterHub
+                          spinning={isActive}
+                          eager
+                          className="w-full h-full"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 左铰链锈迹铁皮盒盖 + 右侧写实锻铁丝搭扣（支持鼠标直接拖拽向左拉开！） */}
+                  <div
+                    ref={heroLidRef}
+                    className={cn('zzz-hero-lid', isDraggingLid && 'is-dragging')}
+                    style={{ transform: 'translateZ(12px) rotateY(0deg)' }}
+                    onPointerDown={onHeroPointerDown}
+                    onPointerMove={onHeroPointerMove}
+                    onPointerUp={onHeroPointerUp}
+                    onPointerCancel={onHeroPointerUp}
+                  >
+                    <div className="zzz-hero-lid-surface" aria-hidden="true">
+                      <img
+                        src="/scenes/film-canister-face.jpg"
+                        alt=""
+                        decoding="async"
+                        draggable={false}
+                        className="film-canister-tex"
+                      />
+                      <div ref={heroPosterRef} className="zzz-hero-lid-poster">
+                        {activeItem.cover && !heroImgFailed ? (
+                          <SmartImage
+                            url={activeItem.cover}
+                            mode={imageProxyMode}
+                            customProxy={customImageProxy}
+                            alt={activeItem.title}
+                            loading="eager"
+                            className="w-full h-full object-cover"
+                            onExhausted={() => setHeroImgFailed(true)}
+                          />
+                        ) : (
+                          <div className="film-canister-poster-fallback">
+                            <span>{activeItem.title}</span>
+                          </div>
+                        )}
+                        <span className="film-canister-tape tl" />
+                        <span className="film-canister-tape br" />
+                      </div>
+                      <div className="film-canister-stamp">
+                        <span>{activeItem.code}</span>
+                        {activeItem.badge && (
+                          <span className="film-canister-stamp-badge">{activeItem.badge}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 左侧锈蚀金属铰链轴 */}
+                    <span className="unbox-hinge top" aria-hidden="true" />
+                    <span className="unbox-hinge bottom" aria-hidden="true" />
+
+                    {/* 右侧写实铆钉锻铁丝盒子扣（鼠标按住向左拉开直接打开观影） */}
+                    <SteelCanisterClasp
+                      compact
+                      isDragging={isDraggingLid}
+                      ariaLabel={`向左拉开 ${activeItem.title} 铁皮盒子扣即可观看`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          triggerOpenActive();
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* 左下片名 + ZZZ S/A 评级徽章 + 一键开盒放映主按钮 */}
+              {/* 左下片名信息条（去除“打开铁皮胶卷盒”按钮，直接用铁盒扣拉开看片） */}
               <div className="zzz-hero-caption">
                 <div className="zzz-hero-meta-row">
                   <span className={cn('zzz-tier-badge', ratingInfo.tier === 'S' ? 'tier-s' : 'tier-a')}>
@@ -238,21 +438,9 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
                   {activeItem.badge && <span className="zzz-meta-score">{activeItem.badge}</span>}
                 </div>
 
-                <h1 className="zzz-hero-title">{activeItem.title}</h1>
-
-                <div className="zzz-hero-actions">
-                  <button
-                    type="button"
-                    onClick={() => onOpenCanister(activeItem)}
-                    className="zzz-primary-cta"
-                  >
-                    <span className="zzz-primary-cta-inner">
-                      <span>打开铁皮胶卷盒</span>
-                      <span className="zzz-primary-cta-arrow">▶</span>
-                    </span>
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
+                <div className="zzz-hero-title-row">
+                  <h1 className="zzz-hero-title">{activeItem.title}</h1>
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => stepItem(-1)}
@@ -271,6 +459,10 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
                     </button>
                   </div>
                 </div>
+
+                <div className="zzz-hero-clasp-hint">
+                  ← 鼠标按住右侧铁盒扣向左拉开即可观影
+                </div>
               </div>
             </>
           ) : (
@@ -280,258 +472,77 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
           )}
         </section>
 
-        {/* 右侧（~55%）：绝区零三态交互面板（选片斜切网格 / 六角环绕胶卷转盘 / 胶片档案） */}
-        <section className="zzz-panel-stage" aria-label="胶卷选片控制区">
-          {tab === 'select' && (
-            <div className="zzz-select-shell">
-              <div className="zzz-slant-grid scrollbar-thin">
-                {items.map((item, idx) => {
-                  const selected = idx === safeIdx;
-                  const itemTier = extractRatingTier(item.badge);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (selected) {
-                          onOpenCanister(item);
-                        } else {
-                          onActiveIndexChange(idx);
-                          setCenterImgFailed(false);
-                        }
-                      }}
-                      className={cn('zzz-slant-card', selected && 'is-selected')}
-                    >
-                      <div className="zzz-slant-card-inner">
-                        {/* 左侧微型锈迹铁皮盒脊边条 */}
-                        <div className="zzz-card-mini-spine" aria-hidden="true">
-                          <img
-                            src="/scenes/film-canister-spine.jpg"
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            draggable={false}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        {/* 海报厚涂感暗角图 */}
-                        <div className="zzz-card-poster-wrap">
-                          {item.cover ? (
-                            <SmartImage
-                              url={item.cover}
-                              mode={imageProxyMode}
-                              customProxy={customImageProxy}
-                              alt={item.title}
-                              loading="eager"
-                              className="zzz-card-poster-img"
-                            />
-                          ) : (
-                            <div className="zzz-card-poster-fallback">{item.title.slice(0, 2)}</div>
-                          )}
-
-                          <div className="zzz-card-top-badges">
-                            <span className="zzz-card-idx">{String(idx + 1).padStart(2, '0')}</span>
-                            <span
-                              className={cn(
-                                'zzz-card-tier',
-                                itemTier.tier === 'S' ? 'tier-s' : 'tier-a'
-                              )}
-                            >
-                              {itemTier.score}
-                            </span>
-                          </div>
-
-                          <div className="zzz-card-bottom-bar">
-                            <span className="zzz-card-title">{item.title}</span>
-                            {selected && <span className="zzz-card-open-hint">再点开盒 ▶</span>}
-                          </div>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 绝区零标志性右侧竖排高饱和荧光 SELECT 轨道 */}
-              <div className="zzz-select-rail" aria-hidden="true">
-                <span className="zzz-select-rail-dot" />
-                <span className="zzz-select-rail-text">SELECT</span>
-                <span className="zzz-select-rail-count">
-                  {String(safeIdx + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {tab === 'reel' && (
-            <div className="zzz-turntable-shell">
-              <div className="zzz-turntable-header">
-                <span className="zzz-turntable-label">
-                  35MM DRIVE REEL BAY · {effectivePage === 0 ? 'SIDE A (01–06)' : 'SIDE B (07–12)'}
-                </span>
-                {hasSecondPage && (
-                  <div className="zzz-page-pills">
-                    <button
-                      type="button"
-                      onClick={() => setReelPage(0)}
-                      className={cn('zzz-page-pill', effectivePage === 0 && 'is-active')}
-                    >
-                      A 盘 01-06
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setReelPage(1)}
-                      className={cn('zzz-page-pill', effectivePage === 1 && 'is-active')}
-                    >
-                      B 盘 07-12
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* 绝区零六角环绕转盘：6 枚多孔金属胶卷盘环绕中央放映机镜头核心 */}
-              <div className="zzz-hex-turntable">
-                <div className="zzz-hex-ring-bg" aria-hidden="true" />
-                <div className="zzz-hex-spokes" aria-hidden="true" />
-
-                {/* 中央大尺寸放映机镜头核心（点击直接开盒放映） */}
-                {activeItem && (
+        {/* 右侧（~57%）：满画幅斜切选片卡片网格（去除边缘铁皮条，海报完整铺满整张卡片） */}
+        <section className="zzz-panel-stage" aria-label="胶卷选片列表">
+          <div className="zzz-select-shell">
+            <div className="zzz-slant-grid">
+              {items.map((item, idx) => {
+                const selected = idx === safeIdx;
+                const itemTier = extractRatingTier(item.badge);
+                return (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => onOpenCanister(activeItem)}
-                    className="zzz-hex-core"
-                    aria-label={`打开 ${activeItem.title} 铁皮胶卷盒`}
+                    onClick={() => {
+                      if (selected) {
+                        triggerOpenActive();
+                      } else {
+                        onActiveIndexChange(idx);
+                      }
+                    }}
+                    className={cn('zzz-slant-card', selected && 'is-selected')}
                   >
-                    <div className="zzz-hex-core-lens">
-                      {activeItem.cover && !centerImgFailed ? (
-                        <SmartImage
-                          key={activeItem.id}
-                          url={activeItem.cover}
-                          mode={imageProxyMode}
-                          customProxy={customImageProxy}
-                          alt={activeItem.title}
-                          loading="eager"
-                          className="w-full h-full object-cover"
-                          onExhausted={() => setCenterImgFailed(true)}
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-200 font-bold text-sm px-2 text-center">
-                          {activeItem.title}
+                    <div className="zzz-slant-card-inner">
+                      <div className="zzz-card-poster-wrap">
+                        {item.cover ? (
+                          <SmartImage
+                            url={item.cover}
+                            mode={imageProxyMode}
+                            customProxy={customImageProxy}
+                            alt={item.title}
+                            loading="eager"
+                            className="zzz-card-poster-img"
+                          />
+                        ) : (
+                          <div className="zzz-card-poster-fallback">{item.title.slice(0, 2)}</div>
+                        )}
+
+                        <div className="zzz-card-top-badges">
+                          <span className="zzz-card-idx">{String(idx + 1).padStart(2, '0')}</span>
+                          <span
+                            className={cn(
+                              'zzz-card-tier',
+                              itemTier.tier === 'S' ? 'tier-s' : 'tier-a'
+                            )}
+                          >
+                            {itemTier.score}
+                          </span>
                         </div>
-                      )}
-                      <div className="zzz-hex-core-vignette" aria-hidden="true" />
-                    </div>
-                    <span className="zzz-hex-core-pill">
-                      <span className="zzz-hex-core-dot" />
-                      {activeItem.code} · 点击开盒
-                    </span>
-                  </button>
-                )}
 
-                {/* 6 枚环绕写实多孔金属 35mm 胶卷盘 */}
-                {orbitItems.map(({ item, realIndex, slot }) => {
-                  const selected = realIndex === safeIdx;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      style={{ left: slot.left, top: slot.top }}
-                      onClick={() => {
-                        if (selected) {
-                          onOpenCanister(item);
-                        } else {
-                          onActiveIndexChange(realIndex);
-                          setCenterImgFailed(false);
-                        }
-                      }}
-                      className={cn('zzz-orbit-slot', selected && 'is-selected')}
-                      aria-label={`${item.title}${selected ? '，点击开盒' : '，切换至此卷胶片'}`}
-                    >
-                      <div className="zzz-orbit-reel-frame">
-                        <OpticalDiscVisual
-                          title={item.title}
-                          cover={item.cover}
-                          code={item.code}
-                          imageProxyMode={imageProxyMode}
-                          customImageProxy={customImageProxy}
-                          showPosterHub
-                          spinning={selected && isActive}
-                          eager
-                          className="w-full h-full"
-                        />
+                        <div className="zzz-card-bottom-bar">
+                          <span className="zzz-card-title">{item.title}</span>
+                          {selected && <span className="zzz-card-open-hint">拉扣开盒</span>}
+                        </div>
                       </div>
-                      <span className="zzz-orbit-pill">
-                        <span className="zzz-orbit-num">{String(realIndex + 1).padStart(2, '0')}</span>
-                        <span className="zzz-orbit-name">{item.title}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          {tab === 'dossier' && activeItem && (
-            <div className="zzz-dossier-card">
-              <div className="zzz-dossier-head">
-                <div>
-                  <div className="zzz-dossier-kicker">{accent.tag} · ARCHIVE DOSSIER</div>
-                  <h2 className="zzz-dossier-title">{activeItem.title}</h2>
-                </div>
-                <div className="zzz-dossier-emblem" aria-hidden="true">
-                  <span>35</span>
-                  <small>MM</small>
-                </div>
-              </div>
-
-              <div className="zzz-dossier-table">
-                <div className="zzz-dossier-row">
-                  <span>所属抽屉</span>
-                  <strong>
-                    {activeDrawerObj?.code} · {activeDrawerObj?.title}
-                  </strong>
-                </div>
-                <div className="zzz-dossier-row">
-                  <span>胶卷编号</span>
-                  <strong className="font-mono">{activeItem.code}</strong>
-                </div>
-                <div className="zzz-dossier-row">
-                  <span>档案评分</span>
-                  <strong className="text-[var(--zzz-accent)]">{activeItem.badge || '精选拷贝'}</strong>
-                </div>
-                <div className="zzz-dossier-row">
-                  <span>物理介质</span>
-                  <strong>35MM 铁皮锈迹胶卷盒 + 多孔金属卷盘</strong>
-                </div>
-                <div className="zzz-dossier-row">
-                  <span>片单备注</span>
-                  <strong>{activeItem.subtitle || 'PRIVATE SCREENING PRINT'}</strong>
-                </div>
-                <div className="zzz-dossier-row">
-                  <span>放映权限</span>
-                  <strong>免登录直放 · 后台片源自动匹配</strong>
-                </div>
-              </div>
-
-              <div className="zzz-dossier-footer">
-                <button
-                  type="button"
-                  onClick={() => onOpenCanister(activeItem)}
-                  className="zzz-primary-cta w-full justify-center"
-                >
-                  <span className="zzz-primary-cta-inner">
-                    <span>打开铁皮胶卷盒 · 挑选线路装入电视</span>
-                    <span className="zzz-primary-cta-arrow">▶</span>
-                  </span>
-                </button>
-              </div>
+            {/* 绝区零标志性右侧竖排荧光 SELECT 轨道 */}
+            <div className="zzz-select-rail" aria-hidden="true">
+              <span className="zzz-select-rail-dot" />
+              <span className="zzz-select-rail-text">SELECT</span>
+              <span className="zzz-select-rail-count">
+                {String(safeIdx + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')}
+              </span>
             </div>
-          )}
+          </div>
         </section>
       </div>
 
-      {/* 底部标志性绝区零控制栏：左下「影卷」电影胶片齿孔徽章 + 右下三段倾斜胶囊切换条 */}
+      {/* 底部极简胶片齿孔计数徽章（已彻底移除 选片/胶卷/档案 三段切换条） */}
       <footer className="zzz-bottom-bar">
         <div className="zzz-filmstrip-badge">
           <span className="zzz-sprockets" aria-hidden="true" />
@@ -539,27 +550,6 @@ export const ZzzFilmVaultStage = memo(function ZzzFilmVaultStage({
           <span className="zzz-filmstrip-count">
             {String(safeIdx + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')}
           </span>
-        </div>
-
-        <div className="zzz-tab-dock" role="tablist" aria-label="选片视图切换">
-          {(
-            [
-              { id: 'select', label: '选片' },
-              { id: 'reel', label: '胶卷' },
-              { id: 'dossier', label: '档案' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={cn('zzz-tab-btn', tab === t.id && 'is-active')}
-            >
-              <span>{t.label}</span>
-            </button>
-          ))}
         </div>
       </footer>
     </div>

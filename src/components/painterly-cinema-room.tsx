@@ -30,7 +30,7 @@ interface PainterlyCinemaRoomProps {
   activeDrawer: number;
   onDrawerChange: (index: number) => void;
   drawers: RoomDrawerData[];
-  onSelectCase: (drawerIdx: number, item: ArchiveCaseItem) => void;
+  onSelectCase: (drawerIdx: number, item: ArchiveCaseItem, startOpen?: boolean) => void;
   isModalOpen?: boolean;
 }
 
@@ -1245,7 +1245,7 @@ export function PainterlyCinemaRoom({
             items={drawerItems}
             activeIndex={safeCaseIdx}
             onActiveIndexChange={setCaseIndex}
-            onOpenCanister={(item) => onSelectCase(safeDrawerIdx, item)}
+            onOpenCanister={(item, startOpen) => onSelectCase(safeDrawerIdx, item, startOpen)}
             onBackToDrawer={() => onStationChange('drawer')}
             onBackToRoom={() => onStationChange('room')}
             imageProxyMode={imageProxyMode}

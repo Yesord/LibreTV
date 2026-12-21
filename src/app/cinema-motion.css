@@ -2215,52 +2215,109 @@ html:not(.dark) .disc-shelf-card {
   backface-visibility: hidden;
 }
 
-/* Tactile Side Pull-Tab Latch (拉片) */
-.unbox-pull-tab {
+/* Weathered Forged-Iron Riveted Wire Buckle Clasp (老式铁皮盒锻铁搭扣，完全去塑料感) */
+.steel-clasp {
   position: absolute;
-  left: calc(100% + 2px);
+  left: calc(100% - 4px);
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px 8px 7px;
-  border-radius: 0 10px 10px 0;
-  border: 1px solid rgba(253, 230, 138, 0.58);
-  border-left: none;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(15, 23, 42, 0.94));
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.65),
-    0 0 18px rgba(251, 191, 36, 0.25);
-  color: #fde68a;
-  white-space: nowrap;
   z-index: 28;
-  animation: pullTabNudge 2.4s ease-in-out infinite;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: none;
 }
 
-.unbox-pull-tab.is-open {
+.steel-clasp.is-dragging {
+  cursor: grabbing;
+}
+
+.steel-clasp-plate {
+  position: relative;
+  width: 14px;
+  height: 44px;
+  border-radius: 2px 3px 3px 2px;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(154, 96, 52, 0.45), transparent 55%),
+    radial-gradient(circle at 70% 78%, rgba(124, 68, 34, 0.4), transparent 58%),
+    linear-gradient(180deg, #5d6266 0%, #3d4144 48%, #26292b 100%);
+  border: 1px solid rgba(196, 174, 146, 0.36);
+  border-left: 1px solid rgba(10, 8, 6, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 214, 194, 0.35),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.8),
+    3px 4px 10px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+
+.steel-clasp-rivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #a89986, #4b3d32 60%, #1d1712 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.steel-clasp-hinge-bar {
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #272320, #69645f 55%, #2b2724);
+  border: 1px solid rgba(18, 14, 11, 0.9);
+}
+
+.steel-clasp-bail-wrap {
+  margin-left: -4px;
+  width: 26px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  transform-origin: left center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: steelClaspBreath 2.8s ease-in-out infinite;
+}
+
+.steel-clasp:hover .steel-clasp-bail-wrap,
+.steel-clasp:focus-visible .steel-clasp-bail-wrap {
   animation: none;
-  border-color: rgba(255, 255, 255, 0.24);
-  color: rgba(226, 232, 240, 0.8);
+  transform: translateX(-3px) scale(1.06);
 }
 
-@keyframes pullTabNudge {
-  0%, 100% { transform: translateY(-50%) translateX(0); }
-  50% { transform: translateY(-50%) translateX(-4px); }
+.steel-clasp.is-dragging .steel-clasp-bail-wrap,
+.steel-clasp.is-open .steel-clasp-bail-wrap {
+  animation: none;
+  transform: translateX(-2px);
 }
 
-.unbox-pull-grip {
-  width: 3px;
-  height: 20px;
-  border-radius: 99px;
-  background: currentColor;
-  opacity: 0.8;
+.steel-clasp.is-compact .steel-clasp-plate {
+  width: 13px;
+  height: 40px;
 }
 
-.unbox-pull-hint {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
+.steel-clasp.is-compact .steel-clasp-bail-wrap {
+  width: 24px;
+  height: 34px;
+}
+
+.steel-clasp-bail-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes steelClaspBreath {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-3px); }
 }
 
 /* Decorative Optical Film / Audio Waveform (GPU scaleY on wrapper) */
@@ -3816,13 +3873,13 @@ html:not(.dark) .admin-panel-card {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+  grid-template-columns: minmax(0, 42%) minmax(0, 58%);
   gap: clamp(14px, 2.2vw, 32px);
-  padding: 8px clamp(16px, 2.6vw, 36px) 10px;
+  padding: 6px clamp(16px, 2.6vw, 36px) 8px;
   align-items: center;
 }
 
-/* LEFT: Realistic Steel Film Canister + Half-Emerged Spinning Perforated 35mm Metal Reel */
+/* LEFT: Interactive 3D Hinged Rusted-Steel Canister (drag forged-iron clasp to open) + Spinning 35mm Reel */
 .zzz-hero-stage {
   display: flex;
   flex-direction: column;
@@ -3846,8 +3903,8 @@ html:not(.dark) .admin-panel-card {
 
 .zzz-hero-rig {
   position: relative;
-  width: clamp(270px, 31vw, 410px);
-  height: clamp(220px, 25vw, 320px);
+  width: clamp(280px, 32vw, 420px);
+  height: clamp(220px, 25vw, 310px);
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -3858,59 +3915,131 @@ html:not(.dark) .admin-panel-card {
   position: absolute;
   right: 0;
   top: 50%;
-  width: clamp(190px, 21vw, 274px);
-  height: clamp(190px, 21vw, 274px);
+  width: clamp(188px, 20.5vw, 268px);
+  height: clamp(188px, 20.5vw, 268px);
   transform: translate3d(6%, -50%, 0);
-  transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 2;
-}
-
-.zzz-hero-rig.is-reel-focus .zzz-hero-reel-wrap {
-  transform: translate3d(-8%, -50%, 0) scale(1.09);
-  z-index: 6;
+  pointer-events: none;
 }
 
 .zzz-hero-reel-orbit-ring {
   position: absolute;
   inset: -10px;
   border-radius: 50%;
-  border: 2px dashed rgba(255, 255, 255, 0.22);
+  border: 2px dashed rgba(255, 255, 255, 0.2);
   pointer-events: none;
 }
 
-.zzz-hero-canister-btn {
+/* Real 3D Hinged Steel Film Canister right on the ZZZ selection stage */
+.zzz-hero-canister-3d {
   position: relative;
-  z-index: 4;
-  width: clamp(192px, 21vw, 270px);
-  height: clamp(192px, 21vw, 270px);
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transform: rotate(-3deg);
-  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 5;
+  width: clamp(196px, 21.5vw, 276px);
+  height: clamp(196px, 21.5vw, 276px);
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  transform: rotate(-2.5deg);
 }
 
-.zzz-hero-canister-btn:hover {
-  transform: rotate(-1.5deg) translateY(-5px) scale(1.03);
+.zzz-hero-base {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1.5px solid rgba(196, 174, 146, 0.45);
+  background: linear-gradient(145deg, #212428 0%, #0f1114 100%);
+  box-shadow:
+    4px 0 0 rgba(48, 36, 26, 0.92),
+    6px 0 0 rgba(164, 134, 102, 0.32),
+    0 24px 52px -12px rgba(0, 0, 0, 0.95);
+  transform-style: preserve-3d;
 }
 
-.zzz-hero-rig.is-reel-focus .zzz-hero-canister-btn {
-  transform: translate3d(-16px, 8px, 0) rotate(-6deg) scale(0.9);
-  opacity: 0.88;
+.zzz-hero-base-spine {
+  position: relative;
+  width: 24%;
+  min-width: 34px;
+  height: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-right: 1.5px solid rgba(14, 12, 10, 0.92);
+}
+
+.zzz-hero-base-cavity {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10%;
+  background: radial-gradient(circle at 50% 50%, #1c1f24 0%, #090a0c 82%);
+  transform-style: preserve-3d;
+}
+
+.zzz-hero-inner-reel {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  transform: translate3d(0, 0, 2px) scale(0.96);
+  will-change: transform;
+}
+
+.zzz-hero-lid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 24%;
+  right: 0;
+  border-radius: 0 5px 5px 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  border: 1.5px solid rgba(202, 178, 144, 0.52);
+  border-left: 1px solid rgba(16, 13, 10, 0.9);
+  background: #3d4348;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 244, 224, 0.38),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
+    10px 0 26px -10px rgba(0, 0, 0, 0.85);
+  cursor: grab;
+  touch-action: none;
+  z-index: 10;
+  will-change: transform;
+}
+
+.zzz-hero-lid.is-dragging {
+  cursor: grabbing;
+}
+
+.zzz-hero-lid-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.zzz-hero-lid-poster {
+  position: absolute;
+  inset: 11% 11% 16% 11%;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 2px solid rgba(235, 224, 200, 0.72);
+  background: #141210;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.78);
 }
 
 .zzz-hero-canister-tag {
   position: absolute;
   left: -10px;
   top: -12px;
-  z-index: 12;
+  z-index: 16;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
   border-radius: 4px;
-  transform: skewX(-10deg);
+  transform: skewX(-10deg) translateZ(18px);
   background: #111317;
   border: 1.5px solid var(--zzz-accent, #D9F93D);
   color: var(--zzz-accent, #D9F93D);
@@ -3919,10 +4048,11 @@ html:not(.dark) .admin-panel-card {
   font-weight: 800;
   letter-spacing: 0.14em;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
 }
 
 .zzz-hero-caption {
-  width: min(420px, 100%);
+  width: min(410px, 100%);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3985,8 +4115,15 @@ html:not(.dark) .admin-panel-card {
   color: var(--zzz-accent, #D9F93D);
 }
 
+.zzz-hero-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .zzz-hero-title {
-  font-size: clamp(22px, 2.4vw, 34px);
+  font-size: clamp(22px, 2.3vw, 32px);
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -3996,49 +4133,16 @@ html:not(.dark) .admin-panel-card {
   white-space: nowrap;
 }
 
-.zzz-hero-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.zzz-primary-cta {
-  display: inline-flex;
-  align-items: center;
-  padding: 9px 18px;
-  border-radius: 8px;
-  transform: skewX(-10deg);
-  background: var(--zzz-accent, #D9F93D);
-  border: 2px solid #0d0f13;
-  box-shadow: 0 4px 0 #090a0d, 0 10px 24px var(--zzz-accent-glow, rgba(217, 249, 61, 0.3));
-  color: #0e1014;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  transition: transform 0.16s ease, filter 0.16s ease;
-}
-
-.zzz-primary-cta:hover {
-  transform: skewX(-10deg) translateY(-2px);
-  filter: brightness(1.06);
-}
-
-.zzz-primary-cta-inner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transform: skewX(10deg);
-}
-
-.zzz-primary-cta-arrow {
-  font-size: 10px;
+.zzz-hero-clasp-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(214, 202, 182, 0.72);
 }
 
 .zzz-step-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
   transform: skewX(-10deg);
   border: 1.5px solid rgba(255, 255, 255, 0.2);
@@ -4056,7 +4160,7 @@ html:not(.dark) .admin-panel-card {
   background: #252a35;
 }
 
-/* RIGHT: Interactive ZZZ Panel (Slanted Select Grid / 6-Slot Hexagonal Reel Turntable / Dossier) */
+/* RIGHT: Full-Bleed Slanted Poster Selection Grid (ZERO side steel edge strips, fits all 12 cards cleanly!) */
 .zzz-panel-stage {
   height: 100%;
   min-height: 0;
@@ -4068,7 +4172,7 @@ html:not(.dark) .admin-panel-card {
 
 .zzz-select-shell {
   width: 100%;
-  height: min(560px, 100%);
+  height: min(600px, 100%);
   display: flex;
   align-items: stretch;
   gap: 12px;
@@ -4077,17 +4181,19 @@ html:not(.dark) .admin-panel-card {
 .zzz-slant-grid {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 14px;
-  padding: 8px 12px 8px 8px;
-  overflow-y: auto;
-  align-content: start;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 6px 10px;
 }
 
 .zzz-slant-card {
   position: relative;
-  aspect-ratio: 4 / 3;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   padding: 0;
   border-radius: 8px;
   transform: skewX(-6deg);
@@ -4099,13 +4205,13 @@ html:not(.dark) .admin-panel-card {
 }
 
 .zzz-slant-card:hover {
-  transform: skewX(-6deg) translateY(-3px);
+  transform: skewX(-6deg) translateY(-2px);
   border-color: rgba(255, 255, 255, 0.55);
 }
 
 .zzz-slant-card.is-selected {
   border-color: var(--zzz-accent, #D9F93D);
-  transform: skewX(-6deg) translateY(-4px) scale(1.03);
+  transform: skewX(-6deg) translateY(-3px) scale(1.025);
   box-shadow:
     0 12px 26px rgba(0, 0, 0, 0.85),
     0 0 0 2px var(--zzz-accent, #D9F93D);
@@ -4114,23 +4220,15 @@ html:not(.dark) .admin-panel-card {
 
 .zzz-slant-card-inner {
   position: absolute;
-  inset: 0 -8px;
+  inset: 0 -10px;
   transform: skewX(6deg);
   display: flex;
-}
-
-.zzz-card-mini-spine {
-  width: 16%;
-  min-width: 18px;
-  height: 100%;
-  flex-shrink: 0;
-  border-right: 1.5px solid #0e1013;
-  overflow: hidden;
 }
 
 .zzz-card-poster-wrap {
   position: relative;
   flex: 1;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   background: #14171d;
@@ -4158,8 +4256,8 @@ html:not(.dark) .admin-panel-card {
 .zzz-card-top-badges {
   position: absolute;
   top: 6px;
-  left: 6px;
-  right: 10px;
+  left: 14px;
+  right: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4198,7 +4296,7 @@ html:not(.dark) .admin-panel-card {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  padding: 18px 10px 6px 8px;
+  padding: 18px 14px 6px 14px;
   background: linear-gradient(180deg, transparent 0%, rgba(10, 12, 16, 0.94) 64%);
   display: flex;
   align-items: center;
@@ -4259,332 +4357,14 @@ html:not(.dark) .admin-panel-card {
   font-weight: 900;
 }
 
-/* Tab 2: ZZZ Hexagonal 6-Slot 35mm Film Reel Turntable (Inspired directly by BV13zvKzCEex Equipment UI) */
-.zzz-turntable-shell {
-  width: 100%;
-  height: min(560px, 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.zzz-turntable-header {
-  width: min(520px, 100%);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.zzz-turntable-label {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: rgba(203, 213, 225, 0.72);
-}
-
-.zzz-page-pills {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: #1b1f27;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.zzz-page-pill {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: rgba(203, 213, 225, 0.72);
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.zzz-page-pill.is-active {
-  background: var(--zzz-accent, #D9F93D);
-  color: #0e1014;
-}
-
-.zzz-hex-turntable {
-  position: relative;
-  width: min(460px, 92%, 62vh);
-  aspect-ratio: 1 / 1;
-}
-
-.zzz-hex-ring-bg {
-  position: absolute;
-  inset: 14%;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  background: radial-gradient(circle, rgba(30, 34, 44, 0.75) 0%, rgba(16, 18, 24, 0.92) 72%, transparent 100%);
-  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85);
-  pointer-events: none;
-}
-
-.zzz-hex-spokes {
-  position: absolute;
-  inset: 10%;
-  border-radius: 50%;
-  border: 1px dashed rgba(217, 249, 61, 0.22);
-  pointer-events: none;
-}
-
-.zzz-hex-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 39%;
-  height: 39%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  padding: 5px;
-  border: 3px solid var(--zzz-accent, #D9F93D);
-  background: #14171d;
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.9),
-    0 0 30px var(--zzz-accent-glow, rgba(217, 249, 61, 0.3));
-  cursor: pointer;
-  z-index: 6;
-  transition: transform 0.22s ease;
-}
-
-.zzz-hex-core:hover {
-  transform: translate(-50%, -50%) scale(1.04);
-}
-
-.zzz-hex-core-lens {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.24);
-}
-
-.zzz-hex-core-vignette {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.75);
-  pointer-events: none;
-}
-
-.zzz-hex-core-pill {
-  position: absolute;
-  left: 50%;
-  bottom: -11px;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1.5px solid var(--zzz-accent, #D9F93D);
-  background: #0e1014;
-  color: #f8fafc;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.zzz-hex-core-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--zzz-accent, #D9F93D);
-}
-
-.zzz-orbit-slot {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 24%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  z-index: 5;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.zzz-orbit-slot:hover {
-  transform: translate(-50%, -50%) scale(1.09);
-  z-index: 8;
-}
-
-.zzz-orbit-slot.is-selected {
-  transform: translate(-50%, -50%) scale(1.12);
-  z-index: 9;
-}
-
-.zzz-orbit-reel-frame {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  padding: 3px;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  background: #14171d;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.85);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.zzz-orbit-slot.is-selected .zzz-orbit-reel-frame {
-  border-color: var(--zzz-accent, #D9F93D);
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.9),
-    0 0 22px var(--zzz-accent-glow, rgba(217, 249, 61, 0.45));
-}
-
-.zzz-orbit-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 112px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(14, 16, 20, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #f1f5f9;
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.zzz-orbit-slot.is-selected .zzz-orbit-pill {
-  border-color: var(--zzz-accent, #D9F93D);
-  background: var(--zzz-accent, #D9F93D);
-  color: #0e1014;
-}
-
-.zzz-orbit-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-weight: 900;
-  font-size: 9.5px;
-}
-
-.zzz-orbit-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Tab 3: ZZZ Industrial Film Dossier Card (Inspired by ZZZ Base Stats panel) */
-.zzz-dossier-card {
-  width: min(540px, 100%);
-  border-radius: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  border-top: 4px solid var(--zzz-accent, #D9F93D);
-  background: rgba(18, 20, 26, 0.94);
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-}
-
-.zzz-dossier-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.zzz-dossier-kicker {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  color: var(--zzz-accent, #D9F93D);
-}
-
-.zzz-dossier-title {
-  margin-top: 4px;
-  font-size: 22px;
-  font-weight: 900;
-  color: #ffffff;
-}
-
-.zzz-dossier-emblem {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-  transform: rotate(-6deg);
-  border: 2px solid var(--zzz-accent, #D9F93D);
-  background: #0e1014;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.zzz-dossier-emblem span {
-  font-size: 19px;
-  font-weight: 900;
-  color: var(--zzz-accent, #D9F93D);
-}
-
-.zzz-dossier-emblem small {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 9px;
-  color: #94a3b8;
-  letter-spacing: 0.14em;
-}
-
-.zzz-dossier-table {
-  display: flex;
-  flex-direction: column;
-}
-
-.zzz-dossier-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 20px;
-  font-size: 12.5px;
-}
-
-.zzz-dossier-row:nth-child(odd) {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.zzz-dossier-row span {
-  color: #94a3b8;
-  flex-shrink: 0;
-}
-
-.zzz-dossier-row strong {
-  color: #f8fafc;
-  font-weight: 700;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zzz-dossier-footer {
-  padding: 16px 20px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* ZZZ Bottom Bar: Perforated Filmstrip Mindscape Badge + 3-Segment Skewed Pill Dock */
+/* ZZZ Bottom Bar: Minimalist Perforated Filmstrip Count Badge Only */
 .zzz-bottom-bar {
   position: relative;
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px clamp(16px, 2.6vw, 36px) 16px;
+  justify-content: flex-start;
+  padding: 4px clamp(16px, 2.6vw, 36px) 14px;
 }
 
 .zzz-filmstrip-badge {
@@ -4592,7 +4372,7 @@ html:not(.dark) .admin-panel-card {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 6px 14px;
   border-radius: 6px;
   border: 2px solid rgba(255, 255, 255, 0.2);
   background: #171a21;
@@ -4626,43 +4406,6 @@ html:not(.dark) .admin-panel-card {
   color: var(--zzz-accent, #D9F93D);
 }
 
-/* 3-Segment Skewed ZZZ Pill Switcher (选片 | 胶卷 | 档案) */
-.zzz-tab-dock {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px;
-  border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  background: #14171d;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
-}
-
-.zzz-tab-btn {
-  padding: 7px 26px;
-  border-radius: 999px;
-  transform: skewX(-12deg);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: rgba(203, 213, 225, 0.72);
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.zzz-tab-btn > span {
-  display: inline-block;
-  transform: skewX(12deg);
-}
-
-.zzz-tab-btn:hover {
-  color: #ffffff;
-}
-
-.zzz-tab-btn.is-active {
-  background: var(--zzz-accent, #D9F93D);
-  color: #0e1014;
-  box-shadow: 0 0 18px var(--zzz-accent-glow, rgba(217, 249, 61, 0.42));
-}
-
 @media (max-width: 1024px) {
   .zzz-topbar {
     padding: 12px 16px 8px;
@@ -4680,12 +4423,14 @@ html:not(.dark) .admin-panel-card {
     height: min(220px, 60vw);
   }
 
-  .zzz-slant-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .zzz-select-shell {
+    height: auto;
   }
 
-  .zzz-tab-btn {
-    padding: 7px 16px;
+  .zzz-slant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 132px;
   }
 }
 
@@ -5088,7 +4833,7 @@ html:not(.dark) .admin-panel-card {
   .cinema-reveal-card,
   .brand-gradient,
   .cinema-search-shell::before,
-  .unbox-pull-tab,
+  .steel-clasp-bail-wrap,
   .optical-disc.is-spinning .optical-disc-spin,
   .projector-mini-reel,
   .painterly-crt-kenburns,
