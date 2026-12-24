@@ -4422,8 +4422,8 @@ html:not(.dark) .admin-panel-card {
   top: 50%;
   height: 3px;
   transform: translateY(-50%) scaleX(0.08);
-  background: linear-gradient(90deg, transparent, #fff7d6 25%, #fde68a 50%, #fff7d6 75%, transparent);
-  box-shadow: 0 0 28px 8px rgba(253, 230, 138, 0.72);
+  background: linear-gradient(90deg, transparent, #f4ffc2 22%, #D9F93D 50%, #f4ffc2 78%, transparent);
+  box-shadow: 0 0 28px 8px rgba(217, 249, 61, 0.72);
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
@@ -4434,12 +4434,27 @@ html:not(.dark) .admin-panel-card {
   inset-inline: 0;
   bottom: 0;
   padding: 20px 10px 10px;
-  background: linear-gradient(180deg, transparent, rgba(8, 6, 4, 0.92));
+  background: linear-gradient(180deg, transparent, rgba(12, 14, 18, 0.94));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   text-align: center;
+}
+
+.tv-insert-zzz-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 3px;
+  transform: skewX(-10deg);
+  background: #D9F93D;
+  color: #0e1014;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
 }
 
 .tv-insert-disc {
@@ -4460,289 +4475,500 @@ html:not(.dark) .admin-panel-card {
   height: 100%;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid rgba(255, 240, 200, 0.65);
+  border: 2px solid rgba(217, 249, 61, 0.72);
   box-shadow: 0 22px 44px rgba(0, 0, 0, 0.85);
 }
 
 /* --------------------------------------------------------------------------
-   12c. Retro Close-Up CRT Television /watch Room & Hi-Fi Tuner Deck
+   12c. Zenless Zone Zero (绝区零) × 35MM Screening Terminal /watch Page
    -------------------------------------------------------------------------- */
-.retro-watch-page {
+.zzz-watch-page {
+  --zzz-accent: #D9F93D;
+  --zzz-accent-glow: rgba(217, 249, 61, 0.34);
   position: relative;
   overflow-x: hidden;
-  background: #0b0806;
-  color: #f8eedc;
-}
-
-.retro-watch-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
   background:
-    radial-gradient(ellipse 78% 72% at 44% 48%, rgba(28, 19, 12, 0.62) 0%, rgba(10, 7, 5, 0.92) 72%, rgba(5, 3, 2, 0.98) 100%),
-    url('/scenes/cinema-room-hero.jpg') 44% 48% / 142% auto no-repeat;
+    radial-gradient(circle at 22% 28%, rgba(40, 45, 56, 0.42) 0%, transparent 56%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    #111317;
+  background-size: 100% 100%, 18px 18px, 100% 100%;
+  color: #f8fafc;
 }
 
-.retro-watch-grain {
+.zzz-watch-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0.28;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(255, 232, 188, 0.025) 0px,
-    rgba(255, 232, 188, 0.025) 1px,
-    transparent 1px,
-    transparent 3px
-  );
 }
 
-.retro-btn {
+.zzz-watch-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5vh 3vw;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(64px, 11vw, 152px);
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.028);
+  transform: rotate(-6deg) scale(1.06);
+  user-select: none;
+}
+
+.zzz-watch-stripe-left {
+  position: fixed;
+  top: -12%;
+  bottom: -12%;
+  left: 3.5%;
+  width: clamp(74px, 8.2vw, 128px);
+  transform: skewX(-14deg);
+  background: var(--zzz-accent, #D9F93D);
+  opacity: 0.88;
+  box-shadow: 0 0 56px rgba(217, 249, 61, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 16vh 0;
+}
+
+.zzz-watch-stripe-sprocket {
+  position: fixed;
+  top: -12%;
+  bottom: -12%;
+  left: calc(3.5% + clamp(74px, 8.2vw, 128px) + 12px);
+  width: 22px;
+  transform: skewX(-14deg);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(217, 249, 61, 0.86) 0px,
+      rgba(217, 249, 61, 0.86) 10px,
+      transparent 10px,
+      transparent 22px
+    ),
+    #0e1014;
+  background-size: 10px 100%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  border-left: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.14);
+  opacity: 0.85;
+}
+
+.zzz-watch-stripe-right {
+  position: fixed;
+  top: -12%;
+  bottom: -12%;
+  right: -28px;
+  width: 44px;
+  transform: skewX(-14deg);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.055) 0px,
+    rgba(255, 255, 255, 0.055) 9px,
+    transparent 9px,
+    transparent 18px
+  );
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Skewed ZZZ Industrial Action Button */
+.zzz-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.78rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(214, 174, 108, 0.34);
-  background: linear-gradient(180deg, #2a1d14 0%, #1a110b 100%);
-  color: #f4e2c2;
+  padding: 0.42rem 0.85rem;
+  border-radius: 7px;
+  transform: skewX(-10deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: #1b1f27;
+  color: #e2e8f0;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 224, 168, 0.18),
-    0 2px 6px rgba(0, 0, 0, 0.65);
-  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.14s ease;
+  box-shadow: 0 3px 0 #090a0d;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
-.retro-btn:hover:not(:disabled) {
-  border-color: rgba(245, 204, 128, 0.72);
-  background: linear-gradient(180deg, #382619 0%, #24170e 100%);
-  color: #fff6e5;
+.zzz-action-btn > * {
+  transform: skewX(10deg);
 }
 
-.retro-btn:active:not(:disabled) {
-  transform: translateY(1px);
+.zzz-action-btn:hover:not(:disabled) {
+  border-color: #D9F93D;
+  background: #242934;
+  color: #ffffff;
+  transform: skewX(-10deg) translateY(-1px);
 }
 
-.retro-btn:disabled {
-  opacity: 0.34;
+.zzz-action-btn:active:not(:disabled) {
+  transform: skewX(-10deg) translateY(1px);
+  box-shadow: 0 1px 0 #090a0d;
+}
+
+.zzz-action-btn:disabled {
+  opacity: 0.32;
   cursor: default;
 }
 
-.retro-btn.is-primary {
-  border-color: rgba(253, 214, 134, 0.75);
-  background: linear-gradient(180deg, #8b5b22 0%, #5c3a14 100%);
-  color: #fff8e8;
+.zzz-action-btn.is-primary {
+  border-color: #0e1014;
+  background: #D9F93D;
+  color: #0e1014;
   box-shadow:
-    inset 0 1px 0 rgba(255, 236, 194, 0.35),
-    0 0 16px -4px rgba(245, 184, 78, 0.45);
+    0 3px 0 #090a0d,
+    0 0 18px -4px rgba(217, 249, 61, 0.55);
 }
 
-/* 1970s Oiled-Walnut CRT Television Cabinet (ZERO transform so ArtPlayer fullscreen stays intact!) */
-.retro-tv-cabinet {
-  border-radius: 1.35rem;
-  padding: 14px 14px 12px;
-  border: 1.5px solid rgba(206, 152, 86, 0.36);
-  background:
-    repeating-linear-gradient(
-      92deg,
-      rgba(255, 214, 156, 0.025) 0px,
-      rgba(255, 214, 156, 0.025) 3px,
-      rgba(0, 0, 0, 0.06) 3px,
-      rgba(0, 0, 0, 0.06) 9px
-    ),
-    linear-gradient(160deg, #4b2f1c 0%, #2f1c11 45%, #1d110a 100%);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 222, 168, 0.24),
-    inset 0 -3px 10px rgba(0, 0, 0, 0.8),
-    0 34px 80px -18px rgba(0, 0, 0, 0.96),
-    0 0 60px -24px rgba(245, 184, 92, 0.26);
+.zzz-action-btn.is-primary:hover:not(:disabled) {
+  background: #e5ff5c;
+  border-color: #0e1014;
+  color: #0e1014;
 }
 
-.retro-tv-bezel {
-  border-radius: 0.95rem;
-  padding: 8px;
-  background: linear-gradient(180deg, #1b1815 0%, #0e0c0a 100%);
-  border: 1px solid rgba(255, 232, 192, 0.12);
-  box-shadow:
-    inset 0 6px 18px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 216, 156, 0.16);
-}
-
-.retro-tv-chin {
-  margin-top: 10px;
-  padding: 6px 6px 2px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.retro-pilot-lamp {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f5b942;
-  box-shadow: 0 0 10px rgba(245, 185, 66, 0.95), 0 0 2px #fff;
-  animation: cinemaRecPulse 2.1s ease-in-out infinite;
-}
-
-.retro-brass-plate {
-  padding: 2px 8px;
-  border-radius: 3px;
-  border: 1px solid rgba(232, 190, 114, 0.45);
-  background: linear-gradient(180deg, rgba(162, 120, 56, 0.34) 0%, rgba(92, 64, 28, 0.36) 100%);
-  color: #f3d79e;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: 9px;
-  letter-spacing: 0.2em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-}
-
-.retro-speaker-grille {
-  width: 84px;
-  height: 18px;
-  border-radius: 3px;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(6, 4, 3, 0.86) 0px,
-    rgba(6, 4, 3, 0.86) 2px,
-    rgba(196, 152, 92, 0.22) 2px,
-    rgba(196, 152, 92, 0.22) 4px
-  );
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-
-.retro-led-toggle {
+/* ZZZ Industrial Title & Channel Pill in Header */
+.zzz-watch-title-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0.4rem 0.72rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(214, 174, 108, 0.28);
-  background: linear-gradient(180deg, #21160f 0%, #140d08 100%);
-  color: rgba(238, 220, 188, 0.68);
-  font-size: 12px;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 14px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 23, 29, 0.92);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
-.retro-led-toggle.is-on {
-  border-color: rgba(245, 193, 98, 0.62);
-  color: #fde8bc;
+.zzz-watch-reel-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  background: rgba(217, 249, 61, 0.14);
+  border: 1px solid rgba(217, 249, 61, 0.45);
+  color: #D9F93D;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
 }
 
-.retro-led-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3a2a1e;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+.zzz-watch-reel-tag > * {
+  transform: skewX(10deg);
 }
 
-.retro-led-toggle.is-on .retro-led-dot {
-  background: #fbbf24;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.95);
-}
-
-/* Right-hand 1970s Hi-Fi Channel Tuner Deck */
-.retro-tuner-deck {
+/* ZZZ Industrial Screening Chassis (ZERO transform so ArtPlayer fullscreen stays 100% intact!) */
+.zzz-watch-deck {
   position: relative;
-  border-radius: 1rem;
-  border: 1.5px solid rgba(206, 152, 86, 0.3);
-  background:
-    linear-gradient(180deg, rgba(36, 25, 18, 0.94) 0%, rgba(18, 12, 8, 0.97) 100%);
+  border-radius: 16px;
+  padding: 10px 12px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, #1a1d24 0%, #12141a 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 168, 0.16),
-    0 24px 56px -18px rgba(0, 0, 0, 0.92);
+    0 24px 60px -16px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
-.retro-tuner-rivet {
+/* Crisp Acid-Lime Corner Brackets on the Screening Chassis */
+.zzz-deck-corner {
   position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.zzz-deck-corner.tl {
+  top: -2px;
+  left: -2px;
+  border-top: 3px solid #D9F93D;
+  border-left: 3px solid #D9F93D;
+  border-top-left-radius: 14px;
+}
+
+.zzz-deck-corner.br {
+  bottom: -2px;
+  right: -2px;
+  border-bottom: 3px solid #D9F93D;
+  border-right: 3px solid #D9F93D;
+  border-bottom-right-radius: 14px;
+}
+
+.zzz-deck-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px 8px;
+}
+
+.zzz-deck-telemetry-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zzz-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  background: #D9F93D;
+  color: #0e1014;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.zzz-live-chip > * {
+  transform: skewX(10deg);
+}
+
+.zzz-live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f5d89e, #7b5526 70%, #3a2410 100%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-  pointer-events: none;
+  background: #0e1014;
+  animation: cinemaRecPulse 1.8s ease-in-out infinite;
 }
 
-.retro-tuner-rivet.tl { top: 9px; left: 9px; }
-.retro-tuner-rivet.tr { top: 9px; right: 9px; }
-.retro-tuner-rivet.bl { bottom: 9px; left: 9px; }
-.retro-tuner-rivet.br { bottom: 9px; right: 9px; }
+.zzz-hazard-bar {
+  width: 72px;
+  height: 8px;
+  border-radius: 2px;
+  transform: skewX(-16deg);
+  background: repeating-linear-gradient(
+    -55deg,
+    #D9F93D 0px,
+    #D9F93D 6px,
+    #0e1014 6px,
+    #0e1014 12px
+  );
+  border: 1px solid rgba(217, 249, 61, 0.35);
+  flex-shrink: 0;
+}
 
-.retro-ch-key {
-  padding: 0.45rem 0.2rem;
-  border-radius: 0.42rem;
-  border: 1px solid rgba(214, 174, 108, 0.22);
-  background: linear-gradient(180deg, #2b1e15 0%, #19100a 100%);
-  color: rgba(242, 222, 188, 0.78);
+.zzz-watch-bezel {
+  border-radius: 11px;
+  padding: 5px;
+  background: #0a0c10;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.95);
+}
+
+.zzz-watch-chin {
+  margin-top: 10px;
+  padding: 4px 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.zzz-stencil-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.78);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.zzz-stencil-plate > * {
+  transform: skewX(10deg);
+}
+
+/* ZZZ Skewed Auto-Next Toggle Switch */
+.zzz-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.42rem 0.8rem;
+  border-radius: 7px;
+  transform: skewX(-10deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: #171a21;
+  color: rgba(203, 213, 225, 0.68);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #090a0d;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.zzz-toggle-btn > * {
+  transform: skewX(10deg);
+}
+
+.zzz-toggle-btn.is-on {
+  border-color: #D9F93D;
+  background: rgba(217, 249, 61, 0.12);
+  color: #D9F93D;
+}
+
+.zzz-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #333a47;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.zzz-toggle-btn.is-on .zzz-toggle-dot {
+  background: #D9F93D;
+  box-shadow: 0 0 8px rgba(217, 249, 61, 0.95);
+}
+
+/* Right-Hand ZZZ Episode Selector Console + Iconic Vertical Neon Rail */
+.zzz-episode-shell {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.zzz-episode-deck {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, #1a1d24 0%, #12141a 100%);
+  box-shadow:
+    0 22px 52px -18px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.zzz-episode-deck-bar {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #D9F93D 0%, #D9F93D 42%, rgba(217, 249, 61, 0.15) 100%);
+}
+
+.zzz-episode-rail {
+  width: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #D9F93D;
+  border: 2px solid #0d0f13;
+  box-shadow: 0 8px 20px rgba(217, 249, 61, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  color: #0e1014;
+  user-select: none;
+}
+
+.zzz-ep-key {
+  padding: 0.48rem 0.2rem;
+  border-radius: 6px;
+  transform: skewX(-8deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: #1c2029;
+  color: rgba(226, 232, 240, 0.82);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.06em;
+  box-shadow: 0 3px 0 #090a0d;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.zzz-ep-key > span {
+  display: inline-block;
+  transform: skewX(8deg);
+}
+
+.zzz-ep-key:hover {
+  border-color: rgba(217, 249, 61, 0.72);
+  background: #252b36;
+  color: #ffffff;
+  transform: skewX(-8deg) translateY(-1px);
+}
+
+.zzz-ep-key.is-active {
+  border-color: #0e1014;
+  background: #D9F93D;
+  color: #0e1014;
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 168, 0.14),
-    0 2px 5px rgba(0, 0, 0, 0.65);
-  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    0 3px 0 #090a0d,
+    0 0 18px -2px rgba(217, 249, 61, 0.72);
 }
 
-.retro-ch-key:hover {
-  border-color: rgba(245, 204, 128, 0.6);
-  color: #fff6e5;
-}
-
-.retro-ch-key.is-active {
-  border-color: rgba(253, 224, 148, 0.88);
-  background: linear-gradient(180deg, #b87324 0%, #7d4714 100%);
-  color: #fff9ec;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 200, 0.48),
-    0 0 16px -2px rgba(245, 178, 66, 0.72);
-}
-
-/* Warm Phosphor CRT Tuning Standby Screen inside PlayerShell */
-.retro-player-standby {
+/* ZZZ Signal-Lock Standby Screen inside PlayerShell */
+.zzz-player-standby {
   position: absolute;
   inset: 0;
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse 68% 64% at 50% 48%, #261a11 0%, #0d0906 62%, #050302 100%);
+  background:
+    radial-gradient(ellipse 68% 64% at 50% 48%, rgba(34, 39, 48, 0.72) 0%, #0e1015 68%, #07080b 100%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 16px 16px;
   overflow: hidden;
 }
 
-.retro-standby-core {
+.zzz-standby-core {
   position: relative;
   z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
-.retro-standby-brand {
+.zzz-standby-pill {
+  padding: 2px 10px;
+  border-radius: 4px;
+  transform: skewX(-10deg);
+  background: #D9F93D;
+  color: #0e1014;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  font-size: clamp(18px, 2.4vw, 30px);
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  color: rgba(253, 224, 152, 0.86);
-  text-shadow: 0 0 18px rgba(245, 184, 78, 0.48);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
 }
 
-.retro-standby-line {
-  width: 140px;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, #f5c16c, transparent);
-  box-shadow: 0 0 12px rgba(245, 193, 108, 0.75);
-  animation: retroTuningLine 1.8s ease-in-out infinite;
+.zzz-standby-brand {
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: clamp(22px, 2.8vw, 36px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 0 24px rgba(217, 249, 61, 0.34);
+}
+
+.zzz-standby-line {
+  width: 156px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #D9F93D, transparent);
+  box-shadow: 0 0 14px rgba(217, 249, 61, 0.85);
+  animation: retroTuningLine 1.6s ease-in-out infinite;
 }
 
 @keyframes retroTuningLine {
@@ -4750,11 +4976,20 @@ html:not(.dark) .admin-panel-card {
   50% { transform: scaleX(1.1); opacity: 1; }
 }
 
-.retro-standby-sub {
+.zzz-standby-sub {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-size: 9.5px;
   letter-spacing: 0.24em;
-  color: rgba(235, 204, 146, 0.56);
+  color: rgba(217, 249, 61, 0.72);
+}
+
+@media (max-width: 1024px) {
+  .zzz-watch-stripe-left,
+  .zzz-watch-stripe-sprocket,
+  .zzz-watch-stripe-right,
+  .zzz-episode-rail {
+    display: none;
+  }
 }
 
 /* --------------------------------------------------------------------------

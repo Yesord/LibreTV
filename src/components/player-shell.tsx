@@ -550,7 +550,7 @@ export function PlayerShell({
       playsInline: true,
       airplay: true,
       hotkey: false,
-      theme: '#2563eb',
+      theme: '#D9F93D',
       lang: navigator.language.toLowerCase().startsWith('zh') ? 'zh-cn' : 'en',
       moreVideoAttr: { crossOrigin: 'anonymous', playsInline: true },
       // 上/下集放在播放键右侧：换集是看剧最高频的动作，不该让用户滚回页面下方找按钮
@@ -1067,20 +1067,21 @@ export function PlayerShell({
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" style={{ WebkitTouchCallout: 'none' }} />
       {showPoster && !error && (
-        <div className="retro-player-standby" aria-hidden="true">
+        <div className="zzz-player-standby" aria-hidden="true">
           <div className="painterly-crt-scanlines" />
           <div className="painterly-crt-vignette" />
-          <div className="retro-standby-core">
-            <span className="retro-standby-brand">NOLENTV</span>
-            <span className="retro-standby-line" />
-            <span className="retro-standby-sub">SIGNAL TUNING · ANALOG CRT</span>
+          <div className="zzz-standby-core">
+            <span className="zzz-standby-pill">REC // 35MM</span>
+            <span className="zzz-standby-brand">NOLENTV</span>
+            <span className="zzz-standby-line" />
+            <span className="zzz-standby-sub">SIGNAL LOCKING · SCREENING DECK</span>
           </div>
         </div>
       )}
       {!error && skipPrompt && (
         <button
           type="button"
-          className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 rounded-full bg-black/70 px-4 py-2 text-sm text-white transition-colors hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 rounded-md -skew-x-12 border-2 border-[#0e1014] bg-[#D9F93D] px-4 py-1.5 text-sm font-black text-[#0e1014] shadow-[0_4px_0_#090a0d] transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9F93D]"
           onClick={() => {
             if (skipPrompt.type === 'ending') {
               finishBySkip(skipPrompt);
@@ -1095,23 +1096,25 @@ export function PlayerShell({
             }
           }}
         >
-          {skipPrompt.type === 'ending'
-            ? '跳过片尾'
-            : skipPrompt.type === 'opening'
-              ? '跳过片头'
-              : '跳过中段'}
+          <span className="inline-block skew-x-12">
+            {skipPrompt.type === 'ending'
+              ? '跳过片尾'
+              : skipPrompt.type === 'opening'
+                ? '跳过片头'
+                : '跳过中段'}
+          </span>
         </button>
       )}
       {error && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80">
-          <p className="text-danger text-sm">{error}</p>
-          <button className="btn-ghost text-xs" onClick={() => location.reload()}>
-            重新加载
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0c0e13]/92">
+          <p className="text-[#ff5b36] text-sm font-bold">{error}</p>
+          <button className="zzz-action-btn is-primary text-xs" onClick={() => location.reload()}>
+            <span>重新加载</span>
           </button>
         </div>
       )}
       {(hint || undoSkip) && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-sm text-white animate-fade-in">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-md border border-[#D9F93D]/45 bg-[#111317]/92 px-3.5 py-1.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.85)] animate-fade-in">
           {/* 撤销窗口比普通提示长：hint 已淡出时仍要让用户知道刚才跳过了什么 */}
           <span className="pointer-events-none">
             {hint || (undoSkip ? `已跳过${SEGMENT_LABELS[undoSkip.segment.type]}` : '')}
@@ -1119,7 +1122,7 @@ export function PlayerShell({
           {undoSkip && (
             <button
               type="button"
-              className="pointer-events-auto shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium transition-colors hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="pointer-events-auto shrink-0 rounded bg-[#D9F93D] px-2 py-0.5 text-xs font-black text-[#0e1014] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9F93D]"
               onClick={undoLastSkip}
             >
               撤销
@@ -1128,8 +1131,8 @@ export function PlayerShell({
         </div>
       )}
       {autoplayNext && !error && (
-        <div className="absolute bottom-16 right-3 text-[10px] text-muted bg-black/50 px-2 py-0.5 rounded pointer-events-none">
-          自动连播已开启
+        <div className="absolute bottom-16 right-3 text-[10px] font-mono font-bold tracking-wider text-[#D9F93D] bg-[#111317]/85 border border-[#D9F93D]/35 px-2 py-0.5 rounded pointer-events-none">
+          AUTO NEXT · ON
         </div>
       )}
     </div>

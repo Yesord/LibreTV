@@ -272,21 +272,38 @@ function WatchContent() {
 
   if (!source) {
     return (
-      <div className="retro-watch-page min-h-screen flex items-center justify-center px-4">
-        <div className="retro-watch-backdrop" aria-hidden="true" />
-        <div className="retro-watch-grain" aria-hidden="true" />
-        <div className="relative z-10 text-center max-w-md retro-tuner-deck p-6">
-          <span className="retro-tuner-rivet tl" aria-hidden="true" />
-          <span className="retro-tuner-rivet tr" aria-hidden="true" />
-          <span className="retro-tuner-rivet bl" aria-hidden="true" />
-          <span className="retro-tuner-rivet br" aria-hidden="true" />
-          <h1 className="text-amber-50 font-semibold mb-2">点播源未启用或已失效</h1>
-          <p className="text-sm text-amber-100/65 mb-5">
-            该影片来自点播源「{sourceKey}」，请前往后台管理启用对应片源或返回片库重新抽片。
-          </p>
-          <div className="flex items-center justify-center gap-2">
-            <Link href="/" className="retro-btn is-primary">返回观影台</Link>
-            <Link href="/admin" className="retro-btn">片源管理后台</Link>
+      <div className="zzz-watch-page min-h-screen flex items-center justify-center px-4">
+        <div className="zzz-watch-bg" aria-hidden="true">
+          <div className="zzz-watch-watermark">
+            <span>35MM SCREENING</span>
+            <span>NOLENTV · SIGNAL LOST</span>
+          </div>
+          <div className="zzz-watch-stripe-left">
+            <span className="zzz-stripe-stencil">ERR-404</span>
+            <span className="zzz-stripe-stencil">NO SIGNAL</span>
+          </div>
+          <div className="zzz-watch-stripe-sprocket" />
+          <div className="zzz-watch-stripe-right" />
+        </div>
+        <div className="relative z-10 text-center max-w-md zzz-episode-deck">
+          <div className="zzz-episode-deck-bar" />
+          <div className="p-6">
+            <span className="zzz-live-chip mb-3">
+              <span>NO SIGNAL</span>
+            </span>
+            <h1 className="text-white font-black text-lg tracking-wide mb-2">点播源未启用或已失效</h1>
+            <p className="text-sm text-zinc-400 mb-5">
+              该影片来自点播源「{sourceKey}」，请前往后台管理启用对应片源或返回片库重新抽片。
+            </p>
+            <div className="flex items-center justify-center gap-2.5">
+              <Link href="/" className="zzz-back-btn">
+                <span className="zzz-back-arrow">←</span>
+                <span>返回观影台</span>
+              </Link>
+              <Link href="/admin" className="zzz-action-btn is-primary">
+                <span>片源管理后台</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -294,8 +311,8 @@ function WatchContent() {
   }
 
   return (
-    <div className="retro-watch-page min-h-screen flex flex-col">
-      {/* 全屏贴近复古电视机并穿入屏幕的 120fps rAF 过场 */}
+    <div className="zzz-watch-page min-h-screen flex flex-col">
+      {/* 全屏贴近电视并穿屏进入的 120fps rAF 过场（融合绝区零荧光绿点火 OSD） */}
       {showInsert && (
         <TvScreenInsert
           title={videoTitle}
@@ -306,47 +323,62 @@ function WatchContent() {
         />
       )}
 
-      {/* 贴近复古书房电视区域的暖调暗景背景与微颗粒 */}
-      <div className="retro-watch-backdrop" aria-hidden="true" />
-      <div className="retro-watch-grain" aria-hidden="true" />
+      {/* 绝区零标志性背景：碳黑点阵 + 斜切巨幅水印 + 荧光绿工业斜带与 35mm 胶片齿孔轨道 */}
+      <div className="zzz-watch-bg" aria-hidden="true">
+        <div className="zzz-watch-watermark">
+          <span>35MM SCREENING</span>
+          <span>NOLENTV · ON AIR</span>
+        </div>
+        <div className="zzz-watch-stripe-left">
+          <span className="zzz-stripe-stencil">SCREEN-01</span>
+          <span className="zzz-stripe-stencil">35MM CELLULOID</span>
+          <span className="zzz-stripe-stencil">LIVE FEED</span>
+        </div>
+        <div className="zzz-watch-stripe-sprocket" />
+        <div className="zzz-watch-stripe-right" />
+      </div>
 
-      {/* 极简复古胡桃木/黄铜顶部操控条 */}
-      <header className="relative z-10 max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center gap-2">
-        <Link href="/" className="retro-btn flex items-center gap-1.5">
-          <span>← 返回</span>
+      {/* 绝区零风格顶部指令条 */}
+      <header className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-2.5 flex flex-wrap items-center gap-2.5">
+        <Link href="/" className="zzz-back-btn" aria-label="返回观影片库">
+          <span className="zzz-back-arrow">←</span>
+          <span>返回片库</span>
         </Link>
-        <div className="min-w-0 flex items-center gap-2 px-2">
-          <span className="retro-pilot-lamp shrink-0" aria-hidden="true" />
-          <h1 className="text-sm sm:text-[15px] font-semibold text-amber-50 truncate max-w-[220px] sm:max-w-md tracking-wide">
+
+        <div className="zzz-watch-title-badge">
+          <span className="zzz-loc-dot shrink-0" aria-hidden="true" />
+          <h1 className="text-sm sm:text-[15px] font-black text-white truncate max-w-[200px] sm:max-w-md tracking-tight">
             {videoTitle}
           </h1>
-          <span className="hidden sm:inline font-mono text-[10px] tracking-[0.18em] text-amber-200/70 shrink-0 uppercase">
-            {source.name}
-            {episodes.length > 0 && ` · REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`}
+          <span className="hidden sm:inline-flex zzz-watch-reel-tag shrink-0">
+            <span>
+              {source.name}
+              {episodes.length > 0 && ` · REEL ${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`}
+            </span>
           </span>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="ml-auto flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            className="retro-btn"
+            className="zzz-action-btn"
             onClick={() => {
               setInsertReplayNonce((n) => n + 1);
               setShowInsert(true);
             }}
           >
-            重播入屏
+            <span>重播入屏</span>
           </button>
           <button
             type="button"
-            className="retro-btn"
+            className="zzz-action-btn"
             onClick={() => setSwitchOpen(true)}
           >
-            切换线路
+            <span>切换线路</span>
           </button>
           <button
             type="button"
-            className="retro-btn"
+            className="zzz-action-btn is-primary"
             onClick={() => {
               if (!currentUrl) return;
               enqueueDownload({
@@ -356,18 +388,37 @@ function WatchContent() {
               });
             }}
           >
-            下载本集
+            <span>下载本集</span>
           </button>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 pb-8 pt-2">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_286px] gap-5 items-start">
-          {/* 1970s 油润胡桃木复古 CRT 电视机框（无 transform，确保 ArtPlayer 全屏正常） */}
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_326px] gap-5 items-start">
+          {/* 绝区零工业监视器放映终端（无 transform，确保 ArtPlayer 全屏与网页全屏完全正常） */}
           <div className="min-w-0">
-            <div className="retro-tv-cabinet">
-              <div className="retro-tv-bezel">
-                <div ref={playerFrameRef} className="relative aspect-video bg-[#080605] rounded-[12px] overflow-hidden">
+            <div className="zzz-watch-deck">
+              <span className="zzz-deck-corner tl" aria-hidden="true" />
+              <span className="zzz-deck-corner br" aria-hidden="true" />
+
+              {/* 监视器顶沿工业遥测条 */}
+              <div className="zzz-deck-telemetry">
+                <div className="zzz-deck-telemetry-left">
+                  <span className="zzz-live-chip">
+                    <span className="zzz-live-dot" aria-hidden="true" />
+                    <span>
+                      ON AIR{episodes.length > 0 ? ` // CH ${String(currentIndex + 1).padStart(2, '0')}` : ' // 35MM'}
+                    </span>
+                  </span>
+                  <span className="hidden sm:inline font-mono text-[10px] font-bold tracking-[0.18em] text-zinc-400 uppercase truncate">
+                    HOLLOW SCREENING TERMINAL · {source.name}
+                  </span>
+                </div>
+                <span className="zzz-hazard-bar hidden sm:block" aria-hidden="true" />
+              </div>
+
+              <div className="zzz-watch-bezel">
+                <div ref={playerFrameRef} className="relative aspect-video bg-[#08090c] rounded-[8px] overflow-hidden">
                   {currentUrl ? (
                     <PlayerShell
                       url={currentUrl}
@@ -401,11 +452,11 @@ function WatchContent() {
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-[#0c0907]">
+                    <div className="w-full h-full flex items-center justify-center bg-[#0c0e13]">
                       {detailQuery.isLoading ? (
                         <Spinner size="lg" />
                       ) : (
-                        <p className="text-amber-100/60 text-sm font-mono tracking-wider">
+                        <p className="text-zinc-400 text-sm font-mono tracking-wider">
                           {detailQuery.isError ? '信号中断，请切换线路' : '暂无可用信号'}
                         </p>
                       )}
@@ -414,39 +465,35 @@ function WatchContent() {
                 </div>
               </div>
 
-              {/* 电视下沿木质/黄铜实体操控面板 */}
-              <div className="retro-tv-chin">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-amber-200/85 shrink-0">
-                    <span className="retro-pilot-lamp" aria-hidden="true" />
-                    ON AIR
+              {/* 监视器下沿绝区零斜切操控排 */}
+              <div className="zzz-watch-chin">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="zzz-stencil-plate hidden sm:inline-flex">
+                    <span>NOLENTV · ZZZ DECK</span>
                   </span>
-                  <span className="retro-brass-plate hidden sm:inline-flex">
-                    NOLENTV · MARK IV
-                  </span>
-                  <span className="retro-speaker-grille hidden md:block" aria-hidden="true" />
+                  <span className="zzz-sprockets hidden md:block" aria-hidden="true" />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+                <div className="flex flex-wrap items-center gap-2 ml-auto">
                   <button
                     type="button"
-                    className="retro-btn"
+                    className="zzz-action-btn"
                     disabled={currentIndex <= 0}
                     onClick={() => goEpisode(currentIndex - 1)}
                   >
-                    上一集
+                    <span>← 上一集</span>
                   </button>
                   <button
                     type="button"
-                    className="retro-btn"
+                    className="zzz-action-btn"
                     disabled={episodes.length === 0 || currentIndex >= episodes.length - 1}
                     onClick={() => goEpisode(currentIndex + 1)}
                   >
-                    下一集
+                    <span>下一集 →</span>
                   </button>
                   <button
                     type="button"
-                    className={cn('retro-btn', skipPanelOpen && 'is-primary')}
+                    className={cn('zzz-action-btn', skipPanelOpen && 'is-primary')}
                     aria-expanded={skipPanelOpen}
                     aria-haspopup="dialog"
                     onClick={() => setSkipPanelOpen((v) => !v)}
@@ -456,20 +503,24 @@ function WatchContent() {
                         : '标记片头 / 中段 / 片尾，供本剧各集自动跳过'
                     }
                   >
-                    跳过标记{markedCount > 0 ? ` (${markedCount})` : ''}
-                    {markedCount > 0 && skipMark?.enabled !== false && (
-                      <span className="ml-1.5 inline-block size-1.5 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(251,191,36,0.9)]" aria-hidden />
-                    )}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>跳过标记{markedCount > 0 ? ` (${markedCount})` : ''}</span>
+                      {markedCount > 0 && skipMark?.enabled !== false && (
+                        <span className="inline-block size-1.5 rounded-full bg-[#D9F93D] shadow-[0_0_6px_rgba(217,249,61,0.9)]" aria-hidden />
+                      )}
+                    </span>
                   </button>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={store.autoplayNext}
                     onClick={() => store.updateSettings({ autoplayNext: !store.autoplayNext })}
-                    className={cn('retro-led-toggle', store.autoplayNext && 'is-on')}
+                    className={cn('zzz-toggle-btn', store.autoplayNext && 'is-on')}
                   >
-                    <span className="retro-led-dot" aria-hidden="true" />
-                    <span>自动连播</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="zzz-toggle-dot" aria-hidden="true" />
+                      <span>自动连播</span>
+                    </span>
                   </button>
                 </div>
               </div>
@@ -496,61 +547,90 @@ function WatchContent() {
             />
           </div>
 
-          {/* 右侧 1970s Hi-Fi 频道调谐器 / 机械按键选集面板 */}
-          <aside className="retro-tuner-deck p-4 h-fit">
-            <span className="retro-tuner-rivet tl" aria-hidden="true" />
-            <span className="retro-tuner-rivet tr" aria-hidden="true" />
-            <span className="retro-tuner-rivet bl" aria-hidden="true" />
-            <span className="retro-tuner-rivet br" aria-hidden="true" />
-
-            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-200/15">
-              <div className="min-w-0">
-                <div className="font-mono text-[9.5px] tracking-[0.22em] text-amber-300/75 uppercase">
-                  CH TUNER{episodes.length > 0 && ` · ${String(episodes.length).padStart(2, '0')}`}
+          {/* 右侧：绝区零风格斜切选集控制台 + 标志性荧光竖排 EPISODES 轨道 */}
+          <aside className="zzz-episode-shell h-fit">
+            <div className="zzz-episode-deck">
+              <div className="zzz-episode-deck-bar" />
+              <div className="p-4">
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] font-extrabold tracking-[0.2em] text-[#D9F93D] uppercase">
+                      EPISODE SELECT{episodes.length > 0 && ` // ${String(episodes.length).padStart(2, '0')}`}
+                    </div>
+                    <h2 className="text-sm font-black text-white mt-0.5 tracking-wide">剧集列表</h2>
+                  </div>
+                  {episodes.length > 1 && (
+                    <button
+                      type="button"
+                      className="zzz-action-btn !py-1 !px-2.5 !text-[11px] shrink-0"
+                      onClick={() => setReversed((v) => !v)}
+                      aria-label={reversed ? '切换为正序排列' : '切换为倒序排列'}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Icon
+                          name="arrowDown"
+                          className={cn('w-3 h-3 transition-transform', reversed && 'rotate-180')}
+                        />
+                        <span>{reversed ? '正序' : '倒序'}</span>
+                      </span>
+                    </button>
+                  )}
                 </div>
-                <h2 className="text-sm font-semibold text-amber-50 mt-0.5">剧集调谐</h2>
+
+                {episodes.length === 0 ? (
+                  detailQuery.isLoading ? (
+                    <LoadingState />
+                  ) : (
+                    <EmptyState variant="plain" title={detailQuery.isError ? '获取剧集失败' : '暂无剧集信息'} />
+                  )
+                ) : (
+                  <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-4 gap-2 max-h-[60vh] overflow-y-auto scrollbar-thin px-1 py-0.5">
+                    {orderedEpisodes.map((realIndex) => (
+                      <EpisodeButton
+                        key={realIndex}
+                        index={realIndex}
+                        active={realIndex === currentIndex}
+                        onClick={() => goEpisode(realIndex)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <p className="hidden md:block font-mono text-[9.5px] tracking-[0.06em] text-zinc-500 mt-4 pt-3 border-t border-white/10 leading-relaxed">
+                  SPACE 播停 · ←/→ ±5s · ↑/↓ 音量 · F 全屏 · ALT+←/→ 切集
+                </p>
               </div>
-              {episodes.length > 1 && (
-                <button
-                  type="button"
-                  className="retro-btn !py-1 !px-2.5 !text-[11px] shrink-0"
-                  onClick={() => setReversed((v) => !v)}
-                  aria-label={reversed ? '切换为正序排列' : '切换为倒序排列'}
-                >
-                  <Icon
-                    name="arrowDown"
-                    className={cn('w-3 h-3 transition-transform', reversed && 'rotate-180')}
-                  />
-                  {reversed ? '正序' : '倒序'}
-                </button>
-              )}
             </div>
 
-            {episodes.length === 0 ? (
-              detailQuery.isLoading ? (
-                <LoadingState />
-              ) : (
-                <EmptyState variant="plain" title={detailQuery.isError ? '获取剧集失败' : '暂无剧集信息'} />
-              )
-            ) : (
-              <div className="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-4 gap-2 max-h-[62vh] overflow-y-auto scrollbar-thin pr-1">
-                {orderedEpisodes.map((realIndex) => (
-                  <EpisodeButton
-                    key={realIndex}
-                    index={realIndex}
-                    active={realIndex === currentIndex}
-                    onClick={() => goEpisode(realIndex)}
-                  />
-                ))}
-              </div>
-            )}
-
-            <p className="hidden md:block font-mono text-[9.5px] tracking-[0.06em] text-amber-100/40 mt-4 pt-3 border-t border-amber-200/10 leading-relaxed">
-              SPACE 播停 · ←/→ ±5s · ↑/↓ 音量 · F 全屏 · ALT+←/→ 切集
-            </p>
+            {/* 绝区零标志性右侧竖排荧光 EPISODES 轨道 */}
+            <div className="zzz-episode-rail" aria-hidden="true">
+              <span className="zzz-select-rail-dot" />
+              <span className="zzz-select-rail-text">EPISODES</span>
+              <span className="zzz-select-rail-count">
+                {episodes.length > 0
+                  ? `${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`
+                  : '01/01'}
+              </span>
+            </div>
           </aside>
         </div>
       </main>
+
+      {/* 底部极简绝区零 35mm 放映胶卷徽章 */}
+      <footer className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-5 pt-1 flex items-center justify-between gap-3">
+        <div className="zzz-filmstrip-badge">
+          <span className="zzz-sprockets" aria-hidden="true" />
+          <span className="zzz-filmstrip-label">放映卷</span>
+          <span className="zzz-filmstrip-count">
+            {episodes.length > 0
+              ? `${String(currentIndex + 1).padStart(2, '0')}/${String(episodes.length).padStart(2, '0')}`
+              : '01/01'}
+          </span>
+        </div>
+        <span className="hidden sm:inline font-mono text-[10px] font-bold tracking-[0.22em] text-zinc-500 uppercase">
+          35MM ANALOG SCREENING · NOLENTV VAULT
+        </span>
+      </footer>
 
       {switchOpen && (
         <SwitchSourceModal
@@ -565,7 +645,7 @@ function WatchContent() {
   );
 }
 
-/** 复古胶木机械按键选集按钮（当前集呈暖琥珀辉光管背光） */
+/** 绝区零风格斜切选集按键（当前集呈荧光酸橙实心高亮） */
 function EpisodeButton({ index, active, onClick }: { index: number; active: boolean; onClick: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -577,10 +657,10 @@ function EpisodeButton({ index, active, onClick }: { index: number; active: bool
     <button
       ref={ref}
       type="button"
-      className={cn('retro-ch-key', active && 'is-active')}
+      className={cn('zzz-ep-key', active && 'is-active')}
       onClick={onClick}
     >
-      {String(index + 1).padStart(2, '0')}
+      <span>{String(index + 1).padStart(2, '0')}</span>
     </button>
   );
 }

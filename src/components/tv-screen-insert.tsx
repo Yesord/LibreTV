@@ -213,10 +213,10 @@ export function TvScreenInsert({
             <div ref={sparkRef} className="tv-insert-spark" aria-hidden="true" />
 
             <div className="tv-insert-readout">
-              <span className="font-mono text-[9px] tracking-[0.22em] text-amber-200/90">
+              <span className="tv-insert-zzz-tag">
                 ON AIR · {episodeLabel}
               </span>
-              <span className="text-xs font-semibold text-amber-50 truncate max-w-[90%]">
+              <span className="text-xs font-black text-white truncate max-w-[90%]">
                 {title}
               </span>
             </div>
